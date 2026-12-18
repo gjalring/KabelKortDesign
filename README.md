@@ -1,125 +1,38 @@
-Kabelkort Designer
+# Kabelkort Designer v3.0.0
 
-Om prosjektet
+En nettapp for å designe, skrive ut og organisere kabelmerker og parametriske 3D-printede holdere. Primært laget for Google Pixel / Android i Chrome, Canal Toys CLK017 (X6h-FEDF) og Bambu Lab A1.
 
-Kabelkort Designer er en selvstendig webapp for design, utskrift og produksjon av kabelmerker og 3D-printede kabelkortholdere.
+- [Webapp](https://gjalring.github.io/KabelKortDesign/)
+- [Kildekode](https://github.com/gjalring/KabelKortDesign)
 
-Appen hostes på GitHub Pages og er primært utviklet for Google Pixel med Android og Google Chrome.
+## Bruk
 
-Utstyr
+- Design: velg ikon, tekst, skillelinjer, etikettmål og beskyttede marger. Målene på skjermen er faktiske beregnede mål etter skriverkalibrering. Bredde-/lengdefeltene angir nominelle mål. Bruk Tilpass innhold for automatisk lengde og lesbar teksttilpasning.
+- AI-import: Kopier AI-prompt, åpne ChatGPT eller Gemini, identifiser kabelen der, be om «Lag etikett» og lim inn tekstblokken. Ingen AI-API, backend eller nøkkel. Kontroller alltid identifikasjonen.
+- 3D: velg holderparametere, én modell, flere like eller blandet byggeplate. Last ned 3MF for valgt plate eller ZIP med en 3MF per plate. 3MF er geometri, ikke en ferdig Bambu Studio-profil eller G-code.
+- Skriver: koble til riktig BLE-enhet i Chrome. Angi antall, kalibrering og skriverinnstillinger. Fysisk skrivertest kreves; programmet rapporterer at data er sendt, ikke at skriveren sikkert er ferdig.
+- Bibliotek: lagre design, notater og individuelle holdermål. Søk i både navn, kategori og etiketttekst. Åpne, dupliser, oppdater, skriv ut eller last ned 3MF for lagret holder. En mal med gamle eller manuelt angitte holdermål kan avvike fra dagens etikett; kontroller meldingen før produksjon.
+- Ikoner: søk i standardbiblioteket (89 symboler + Ingen) i Design. Importer egne PNG/SVG i Ikoner, med navn, kategori og søkeord. De blir små 64 × 64 svart-hvitt-bilder, ikke eksterne filer eller kjørbar SVG. Egne ikoner følger full JSON-backup og kan eksporteres som egen ikonpakke. DIN, DVI m.fl. er skjematiske symboler, ikke tekniske pinout-diagrammer.
+- Innstillinger: byggeplate, full backup og gjenoppretting.
 
-- Etikettskriver: Canal Toys CLK017 / X6h-FEDF.
-- Skriverprotokoll: Cat Printer via Web Bluetooth (BLE).
-- 3D-printer: Bambu Lab A1.
-- Byggeplate: 256 × 256 mm.
-- Slicer: Bambu Studio.
-- Standard dyse: 0,4 mm.
-- Mobil: Google Pixel.
-- Deling: Signal og e-post.
+## Oppgrader fra v2.1.1
 
-Tekniske krav
+1. Ta full JSON-backup fra den gamle appen på telefonen. Behold den på en trygg plass.
+2. Pakk ut V3-prosjektet og last opp alle filene/mappene på rotnivå i eksisterende GitHub-repo, ikke en ekstra mappe rundt prosjektet.
+3. Behold GitHub Pages fra main / root. Ingen npm-build kreves.
+4. Vent på Pages-publisering og åpne samme URL i Chrome. Versjonsmerket skal være v3.0.0.
+5. Data leses ved første åpning fra den gamle lokale lagringsnøkkelen og lagres i V3 ved neste lagring. Den gamle nøkkelen blir ikke slettet. Data er knyttet til nettleser/origin; annen nettleser, privat modus eller annen telefon krever JSON-import.
+6. Sikkerhetsmarginer påvirker etikettens nye automatiske lengde. Tidligere lagrede 3D-dimensjoner beholdes så langt de finnes. Sjekk en mal og utskrift før masseproduksjon.
 
-- Hele appen skal ligge i én index.html-fil.
-- Ingen eksterne biblioteker eller CDN-er.
-- Ingen backend eller serverbasert databehandling.
-- Lokal lagring med localStorage.
-- Mobiltilpasset grensesnitt.
-- Nettleserzoom skal være tilgjengelig.
-- Appen skal fungere uten internett etter innlasting, med unntak av tjenester som krever nettforbindelse.
-- GitHub Pages med HTTPS for Web Bluetooth og Web Share API.
+Ikke dobbeltklikk index.html lokalt: ES-moduler må serveres over HTTP(S). Bruk GitHub Pages eller en lokal HTTP-server.
 
-Funksjoner
+## Utvikling og test
 
-Etikettdesign
+Node.js 22 eller nyere er anbefalt for kjernetester. Ingen npm-pakker trengs for å bruke appen.
 
-- Svart-hvitt etiketter.
-- Ikonbibliotek med justerbar størrelse og plassering.
-- Individuelle tekstlinjer med størrelse, skrifttype, vekt og justering.
-- Opphold, linjeavstand, skillelinjer og ytre ramme.
-- Automatisk og manuell etikettstørrelse.
-- Eksakt svart-hvitt rasterforhåndsvisning.
-- Angre og gjør om.
-- PNG-eksport.
+    npm test
+    python3 -m http.server 8000
 
-Bluetooth-utskrift
+Åpne http://localhost:8000. Web Bluetooth krever en støttet nettleser og sikker kontekst (HTTPS eller localhost). PWA-manifest og service worker cachelagrer alle runtime-filer etter første nettbesøk; offline og installasjon må fysisk verifiseres. Etter oppdatering, lukk gamle appfaner for at den nye service workeren skal aktiveres.
 
-- Direkte utskrift til CLK017 uten TinyPrint.
-- Konfigurerbar skrivehodebredde, energi, terskel, pakkestørrelse og forsinkelse.
-- Flere eksemplarer av samme etikett.
-- Papirmating før, mellom og etter utskrift.
-- Fysisk utskriftskalibrering.
-- Fremdriftsindikator, stoppknapp og diagnostikk.
-
-Parametrisk 3D-generering
-
-- Flat, åpen kabelkortholder.
-- Standard rammetykkelse på 1,8 mm.
-- Papirinnskyv langs X-aksen.
-- Borrelåshemper langs Y-sidene.
-- Justerbar borrelåsbredde med 1,5 mm ekstra klaring som standard.
-- To hemper som standard, med justerbart antall.
-- Justerbare konstruksjonsmål og papirspor.
-- Cellebasert geometrimotor med kontroll av manifold-geometri, kantorientering og volum.
-- Eksport skal blokkeres ved ugyldig geometri.
-- Målsatt 2D-visning og interaktiv 3D-forhåndsvisning med zoom.
-
-Produksjon og byggeplate
-
-- Enkeltmodell.
-- Flere identiske modeller.
-- Blandet byggeplate med forskjellige modeller fra malbiblioteket.
-- Automatisk plassering og 90-graders rotasjon.
-- Justerbar modellavstand, kantmargin og brim-klaring.
-- Fordeling over flere byggeplater.
-- Separate objekter i standard 3MF-format.
-
-Eksport og deling
-
-- 3MF til Bambu Studio.
-- ZIP med én eller flere 3MF-filer.
-- STL for enkeltmodeller.
-- PNG for etiketter.
-- JSON for sikkerhetskopi.
-- Direkte deling via Android Web Share API.
-- Vanlig nedlasting som reserve dersom deling ikke støttes.
-
-Malbibliotek
-
-- Lagre, hente, søke, kategorisere, duplisere og slette maler.
-- Produksjonsliste med separat antall etiketter og holdere.
-- Automatisk lokal lagring.
-- Import og eksport av sikkerhetskopier.
-- Kompatibilitet med eldre maler.
-
-Gjeldende referanseversjon
-
-V2.1.1 – gjennomgått av ChatGPT og Google Gemini.
-
-Programmatisk kontrollert:
-
-- JavaScript-syntaks.
-- Manifold-geometri.
-- Flateorientering og volum.
-- Plassering av flere holdere.
-- 3MF- og ZIP-struktur.
-
-Gjenstående fysisk testing:
-
-- Bluetooth-utskrift på CLK017.
-- Kalibrering og papirmating.
-- Android-deling til Signal og e-post.
-- Passform og toleranser på Bambu Lab A1.
-
-Retningslinjer for videre utvikling
-
-Eksisterende funksjonalitet skal bevares.
-
-Ved videreutvikling skal gjeldende kildekode undersøkes først. Unngå å skrive om hele appen dersom en avgrenset rettelse er tilstrekkelig.
-
-Alle nye versjoner skal ha et synlig versjonsnummer og dokumenterte endringer.
-
-Lever alltid én komplett index.html-fil, eventuelt pakket i ZIP. Brukeren skal ikke måtte sette sammen kodebiter manuelt.
-
-Skille mellom programmatisk verifiserte funksjoner og funksjoner som krever fysisk testing.
-
-Se AGENTS.md for AI-instruksjoner og CHANGELOG.md for versjonshistorikk når disse er opprettet.
+Se ARCHITECTURE.md, AGENTS.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY.md og docs/TESTPLAN.md. Ingen åpen kildekode-lisens er valgt. Prosjekteieren må velge lisens før bredere distribusjon.
