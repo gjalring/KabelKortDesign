@@ -2,8 +2,8 @@
 <html lang="no">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Kabelkort Designer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kabelkort Designer v2.1.1</title>
 <style>
   :root {
     --bg: #f4f5f7;
@@ -12,12 +12,29 @@
     --text: #181a1f;
     --muted: #606773;
     --accent: #111827;
-    --accent-hover: #2c3648;
     --blue: #2563eb;
     --blue-hover: #1d4ed8;
     --green: #059669;
+    --amber: #d97706;
     --danger: #dc2626;
     --radius: 12px;
+    --input-bg: #ffffff;
+    --soft-bg: #f8fafc;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1115;
+    --card: #181b22;
+    --border: #2a303c;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --accent: #1f2937;
+    --blue: #3b82f6;
+    --blue-hover: #2563eb;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --danger: #ef4444;
+    --input-bg: #11141a;
+    --soft-bg: #141820;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -25,900 +42,1654 @@
     background: var(--bg);
     color: var(--text);
     line-height: 1.4;
-    padding-bottom: 40px;
+    padding-bottom: 60px;
+    overflow-x: hidden;
   }
   header {
     background: var(--accent);
     color: #fff;
-    padding: 14px 16px;
+    padding: 12px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     position: sticky;
     top: 0;
-    z-index: 20;
-  }
-  header h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.2px; }
-  .tabs {
-    display: flex;
-    background: #fff;
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 50px;
-    z-index: 15;
-  }
-  .tab-btn {
-    flex: 1;
-    padding: 12px 8px;
-    border: none;
-    background: transparent;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--muted);
-    cursor: pointer;
-    border-bottom: 3px solid transparent;
-  }
-  .tab-btn.active {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
-  }
-  .container {
-    max-width: 820px;
-    margin: 0 auto;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .panel { display: none; flex-direction: column; gap: 14px; }
-  .panel.active { display: flex; }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px;
-  }
-  .card h2 {
-    font-size: 0.92rem;
-    font-weight: 700;
-    margin-bottom: 10px;
-    color: var(--accent);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .preview-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    background: #e9ecef;
-    padding: 16px;
-    border-radius: 10px;
-    border: 1px dashed #b9c0ca;
-  }
-  #labelCanvas {
-    background: #fff;
-    max-width: 100%;
-    height: auto;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
-    border-radius: 2px;
-  }
-  .dims-box {
-    margin-top: 10px;
-    font-size: 0.8rem;
-    color: var(--muted);
-    text-align: center;
-    background: #f8fafc;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
-    width: 100%;
-  }
-  .dims-box strong { color: var(--text); }
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  label.field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--muted);
-  }
-  input[type="text"], input[type="number"], select {
-    width: 100%;
-    padding: 9px 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.92rem;
-    color: var(--text);
-    background: #fff;
-  }
-  input:focus, select:focus {
-    outline: none;
-    border-color: var(--blue);
-  }
-  .icon-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-    gap: 6px;
-    max-height: 210px;
-    overflow-y: auto;
-    padding: 2px;
-  }
-  .icon-btn {
-    border: 1px solid var(--border);
-    background: #fff;
-    border-radius: 8px;
-    padding: 6px 4px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    cursor: pointer;
-    font-size: 0.62rem;
-    color: var(--muted);
-  }
-  .icon-btn svg { width: 24px; height: 24px; stroke: #000; fill: none; }
-  .icon-btn.selected {
-    border-color: var(--accent);
-    background: #eef2ff;
-    color: var(--accent);
-    font-weight: 700;
-  }
-  .line-row {
-    display: grid;
-    grid-template-columns: 1fr 82px 62px 34px;
-    gap: 6px;
-    align-items: center;
-    margin-bottom: 8px;
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 11px 14px;
-    border: none;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s;
-    text-align: center;
-  }
-  .btn-primary { background: var(--accent); color: #fff; }
-  .btn-primary:hover { background: var(--accent-hover); }
-  .btn-blue { background: var(--blue); color: #fff; }
-  .btn-blue:hover { background: var(--blue-hover); }
-  .btn-green { background: var(--green); color: #fff; }
-  .btn-outline {
-    background: #fff;
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-  .btn-danger {
-    background: #fee2e2;
-    color: var(--danger);
-    padding: 8px;
-    font-size: 0.85rem;
-  }
-  .btn-row {
-    display: flex;
-    flex-wrap: wrap;
+    z-index: 30;
     gap: 8px;
   }
-  .btn-row .btn { flex: 1; min-width: 140px; }
-  .status-msg {
-    font-size: 0.82rem;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: #f1f5f9;
-    color: var(--text);
-    display: none;
-  }
-  .status-msg.show { display: block; }
-  .status-msg.ok { background: #dcfce7; color: #166534; }
-  .status-msg.err { background: #fee2e2; color: #991b1b; }
-  .template-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    margin-bottom: 8px;
-    background: #fafafa;
-  }
-  .template-info { font-size: 0.88rem; }
-  .template-info small { color: var(--muted); display: block; }
-  .template-actions { display: flex; gap: 6px; }
-  .small-btn { padding: 6px 10px; font-size: 0.78rem; }
-  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+  header h1 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .ver-badge { font-size: 0.7rem; background: var(--blue); color: #fff; padding: 2px 7px; border-radius: 99px; font-weight: 700; }
+  .hdr-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn { background: rgba(255,255,255,0.14); color: #fff; border: none; border-radius: 8px; padding: 6px 9px; font-size: 0.85rem; cursor: pointer; }
+  .tabs { display: flex; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 49px; z-index: 25; overflow-x: auto; }
+  .tab { flex: 1; min-width: 64px; text-align: center; padding: 10px 4px; font-size: 0.8rem; font-weight: 600; color: var(--muted); background: none; border: none; border-bottom: 3px solid transparent; cursor: pointer; }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+  main { max-width: 860px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .panel { display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card h2 { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sub { font-size: 0.78rem; color: var(--muted); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  @media (max-width: 520px) { .grid3 { grid-template-columns: 1fr 1fr; } }
+  label { font-size: 0.76rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--text); font-size: 0.9rem; font-family: inherit; }
+  input[type="checkbox"] { width: auto; }
+  .check-lbl { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 0.85rem; cursor: pointer; }
+  button.btn { background: var(--blue); color: #fff; border: none; border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; font-weight: 600; cursor: pointer; flex: 1; min-width: 110px; text-align: center; }
+  button.btn:hover { background: var(--blue-hover); }
+  button.btn.sec { background: var(--soft-bg); color: var(--text); border: 1px solid var(--border); }
+  button.btn.grn { background: var(--green); }
+  button.btn.red { background: var(--danger); }
+  button.btn.sm { padding: 6px 9px; font-size: 0.78rem; min-width: 0; flex: 0 0 auto; }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .preview-box { background: var(--soft-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  canvas.lbl-prev { max-width: 100%; height: auto; border: 1px solid #cbd5e1; background: #fff; image-rendering: pixelated; }
+  canvas.cad-prev { width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; touch-action: none; }
+  [data-theme="dark"] canvas.cad-prev { background: #141820; }
+  .status { padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; background: var(--soft-bg); border: 1px solid var(--border); color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .status.ok { border-color: var(--green); color: var(--green); }
+  .status.err { border-color: var(--danger); color: var(--danger); }
+  .status.warn { border-color: var(--amber); color: var(--amber); }
+  .progress-wrap { width: 100%; height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; display: none; }
+  .progress-bar { height: 100%; width: 0%; background: var(--blue); transition: width 0.1s; }
+  .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+  .icon-item { border: 1px solid var(--border); background: var(--soft-bg); border-radius: 8px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--text); font-size: 0.68rem; }
+  .icon-item.active { border-color: var(--blue); background: rgba(37,99,235,0.14); }
+  .icon-item svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .line-item { border: 1px solid var(--border); background: var(--soft-bg); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .line-hdr { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.78rem; font-weight: 600; }
+  details { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--soft-bg); }
+  summary { font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+  details > div { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .tpl-item { border: 1px solid var(--border); background: var(--soft-bg); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 6px; background: var(--border); color: var(--text); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { border-bottom: 1px solid var(--border); padding: 6px 4px; text-align: left; }
+  #globalErr { display: none; margin: 12px; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Kabelkort Designer</h1>
-  <span style="font-size:0.75rem;opacity:0.85;">CLK017 + Bambu .3MF</span>
+  <h1>Kabelkort Designer <span class="ver-badge">v2.1.1</span></h1>
+  <div class="hdr-actions">
+    <button class="icon-btn" id="btnUndo" title="Angre">↩</button>
+    <button class="icon-btn" id="btnRedo" title="Gjør om">↪</button>
+    <button class="icon-btn" id="btnTheme" title="Mørk / lys modus">🌙</button>
+  </div>
 </header>
 
-<div class="tabs">
-  <button class="tab-btn active" onclick="switchTab('design', this)">Design</button>
-  <button class="tab-btn" onclick="switchTab('print3d', this)">3D / Deling</button>
-  <button class="tab-btn" onclick="switchTab('templates', this)">Maler</button>
-</div>
+<div id="globalErr" class="status err"></div>
 
-<div class="container">
-  <div id="statusBox" class="status-msg"></div>
+<nav class="tabs">
+  <button class="tab active" data-tab="design">Design</button>
+  <button class="tab" data-tab="cad">3D</button>
+  <button class="tab" data-tab="printer">Skriver</button>
+  <button class="tab" data-tab="library">Bibliotek</button>
+  <button class="tab" data-tab="settings">Innstill.</button>
+</nav>
 
-  <!-- DESIGN TAB -->
-  <div id="tab-design" class="panel active">
+<main>
+  <!-- DESIGN -->
+  <section id="panel-design" class="panel active">
     <div class="card">
-      <h2>Forhåndsvisning</h2>
-      <div class="preview-wrap">
-        <canvas id="labelCanvas" width="384" height="320"></canvas>
-        <div class="dims-box" id="liveDims"></div>
+      <h2>Forhåndsvisning <span id="lblDimsBadge" class="badge">–</span></h2>
+      <div class="preview-box">
+        <canvas id="labelCanvas" class="lbl-prev" width="384" height="244"></canvas>
+        <div id="lblWarn" class="status warn" style="display:none;width:100%;"></div>
+        <div id="lblMeta" class="sub" style="text-align:center;"></div>
       </div>
-      <div class="btn-row" style="margin-top:12px;">
-        <button class="btn btn-blue" onclick="printBluetooth()">Skriv ut via Bluetooth (CLK017)</button>
-        <button class="btn btn-outline" onclick="downloadPNG()">Last ned PNG</button>
+      <div class="row">
+        <button class="btn" id="btnQuickPrint">Skriv ut (CLK017)</button>
+        <button class="btn sec" id="btnDownloadPng">Last ned PNG</button>
       </div>
-      <p class="hint">For direkte Bluetooth-utskrift uten TinyPrint: åpne denne filen i <strong>Google Chrome</strong> på Android (Pixel) eller PC. Slå på CLK017 først.</p>
+      <div class="row">
+        <button class="btn grn" id="btnSaveTplQuick">Lagre mal</button>
+        <button class="btn sec" id="btnGo3D">Åpne i 3D</button>
+      </div>
+      <div class="progress-wrap" id="progWrapQuick"><div class="progress-bar" id="progBarQuick"></div></div>
+      <div id="quickStatus" class="status" style="display:none;"></div>
     </div>
 
     <div class="card">
-      <h2>
-        Ikon
-        <span style="font-weight:400;font-size:0.75rem;color:var(--muted);" id="selectedIconName"></span>
-      </h2>
+      <h2>Ikon og plassering <span id="iconSelectedName" class="sub">Ruter</span></h2>
       <div class="icon-grid" id="iconGrid"></div>
-    </div>
-
-    <div class="card">
-      <h2>
-        Tekstlinjer
-        <button class="btn btn-outline small-btn" onclick="addLine()">+ Legg til linje</button>
-      </h2>
-      <div id="linesContainer"></div>
-      <div class="grid-2" style="margin-top:10px;">
-        <label class="field">
-          Etikettbredde (mm)
-          <input type="number" id="labelWidthMm" value="48" min="25" max="80" step="1" onchange="renderAll()">
+      <div class="grid3">
+        <label>Plassering
+          <select id="iconPos">
+            <option value="top">Over tekst</option>
+            <option value="bottom">Under tekst</option>
+            <option value="left">Til venstre</option>
+            <option value="right">Til høyre</option>
+          </select>
         </label>
-        <label class="field">
-          Borrelåsbredde (mm)
-          <input type="number" id="velcroWidthMm" value="9" min="5" max="40" step="0.5" onchange="renderAll()">
+        <label>Ikonstørrelse (px)
+          <input type="number" id="iconSize" min="16" max="160" step="2" value="56">
+        </label>
+        <label>Avstand til tekst (px)
+          <input type="number" id="iconGap" min="0" max="60" step="1" value="8">
         </label>
       </div>
     </div>
 
     <div class="card">
-      <label class="field">
-        Malnavn (for lagring)
-        <input type="text" id="templateName" placeholder="F.eks. Chromecast 5V">
+      <h2>Tekst, opphold og skillelinjer</h2>
+      <div id="linesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="row">
+        <button class="btn sm" id="btnAddText">+ Tekst</button>
+        <button class="btn sec sm" id="btnAddSpacer">+ Opphold</button>
+        <button class="btn sec sm" id="btnAddDivider">+ Skillelinje</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Layout, ramme og etikettmål</h2>
+      <div class="grid3">
+        <label>Etikettbredde (mm)
+          <input type="number" id="designWidthMm" min="15" max="100" step="0.5" value="48">
+        </label>
+        <label>Høyde/lengde-modus
+          <select id="heightMode">
+            <option value="auto">Automatisk</option>
+            <option value="manual">Manuell (mm)</option>
+          </select>
+        </label>
+        <label>Manuell lengde (mm)
+          <input type="number" id="manualHeightMm" min="12" max="120" step="0.5" value="30.5">
+        </label>
+      </div>
+      <div class="grid3">
+        <label>Linjeavstand (px)
+          <input type="number" id="lineGap" min="0" max="40" step="1" value="6">
+        </label>
+        <label>Marg topp/bunn (px)
+          <input type="number" id="padY" min="0" max="60" step="1" value="14">
+        </label>
+        <label>Marg høyre/venstre (px)
+          <input type="number" id="padX" min="0" max="60" step="1" value="14">
+        </label>
+      </div>
+      <div class="grid3">
+        <label>Ytre ramme
+          <select id="borderStyle">
+            <option value="none">Ingen</option>
+            <option value="solid">Heltrukken</option>
+            <option value="dashed">Stiplet</option>
+            <option value="double">Dobbel</option>
+          </select>
+        </label>
+        <label>Rammetykkelse (px)
+          <input type="number" id="borderWidth" min="1" max="10" step="1" value="2">
+        </label>
+        <label>Avstand til innhold (px)
+          <input type="number" id="borderPad" min="0" max="30" step="1" value="6">
+        </label>
+      </div>
+      <label class="check-lbl">
+        <input type="checkbox" id="showCutLines" checked> Vis kuttelinjer i forhåndsvisning
       </label>
-      <div class="btn-row" style="margin-top:10px;">
-        <button class="btn btn-primary" onclick="saveTemplate()">Lagre som mal</button>
-        <button class="btn btn-green" onclick="share3MF()">Del .3mf (Signal / Mail)</button>
-      </div>
+      <label class="check-lbl">
+        <input type="checkbox" id="previewBwRaster" checked> Vis eksakt svart-hvitt raster (som sendes til skriver)
+      </label>
     </div>
-  </div>
+  </section>
 
-  <!-- 3D / DELING TAB -->
-  <div id="tab-print3d" class="panel">
+  <!-- 3D -->
+  <section id="panel-cad" class="panel">
     <div class="card">
-      <h2>3D-modell (.3MF til Bambu Studio)</h2>
-      <p style="font-size:0.86rem;color:var(--muted);margin-bottom:10px;">
-        Modellen lages automatisk ut fra lengden på etiketten og borrelåsbredden du skrev inn:
-      </p>
-      <ul style="font-size:0.85rem;padding-left:18px;margin-bottom:12px;color:var(--text);">
-        <li><strong>Åpen, flat ramme (~1,8 mm):</strong> Sparer filament (0,8 mm bunn, 0,4 mm papirspor, 0,6 mm toppleppe).</li>
-        <li><strong>Topp-innskyv (X-retning):</strong> Smal spalte på toppen med innvendig trappelomme.</li>
-        <li><strong>Vertikale borrelås-hemper (Y-retning):</strong> Sentrert på baksiden med automatisk <strong>+1,5 mm</strong> klaring.</li>
-      </ul>
-      <div class="dims-box" id="dims3dDetail" style="text-align:left;"></div>
-      <div class="btn-row" style="margin-top:12px;">
-        <button class="btn btn-green" onclick="share3MF()">Del .3mf (Signal / Mail)</button>
-        <button class="btn btn-primary" onclick="download3MF()">Last ned .3mf</button>
+      <h2>3D-forhåndsvisning & tverrsnitt</h2>
+      <div class="row">
+        <button class="btn sec sm" id="btnView2D">2D målsatt</button>
+        <button class="btn sec sm" id="btnView3D">3D interaktiv</button>
+        <button class="btn sec sm" id="btnViewPlate">Byggeplate</button>
+        <button class="btn sec sm" id="btnZoomIn">＋</button>
+        <button class="btn sec sm" id="btnZoomOut">－</button>
+        <button class="btn sec sm" id="btnReset3DCam">Nullstill</button>
       </div>
-      <p class="hint">
-        På mobil åpner <strong>«Del .3mf»</strong> Android sin delingsmeny direkte slik at du kan sende filen til <em>Notat til meg selv</em> på Signal eller e-post. På PC (Fedora) drar du .3mf-filen rett inn i Bambu Studio.
-      </p>
+      <canvas id="cadCanvas" class="cad-prev" width="760" height="420"></canvas>
+      <div id="cadSummary" class="status"></div>
+      <div id="cadValidation" class="status ok"></div>
     </div>
-  </div>
 
-  <!-- MALER TAB -->
-  <div id="tab-templates" class="panel">
+    <div class="card">
+      <h2>Holderparametere</h2>
+      <div class="grid3">
+        <label>Etikett X-lengde (mm)
+          <input type="number" id="cadLabelX" step="0.1" min="10" max="150">
+        </label>
+        <label>Etikett Y-bredde (mm)
+          <input type="number" id="cadLabelY" step="0.1" min="10" max="150">
+        </label>
+        <label class="check-lbl" style="margin-top:16px;">
+          <input type="checkbox" id="cadAutoSize" checked> Auto fra design
+        </label>
+      </div>
+      <div class="grid3">
+        <label>Borrelåsbredde (mm)
+          <input type="number" id="cadVelcroW" step="0.5" min="1" max="100" value="9">
+        </label>
+        <label>Ekstra klaring (mm)
+          <input type="number" id="cadVelcroClear" step="0.1" min="0" max="10" value="1.5">
+        </label>
+        <label>Totalt antall hemper
+          <input type="number" id="cadLoopCount" step="1" min="0" max="4" value="2">
+        </label>
+      </div>
+      <details>
+        <summary>Avanserte konstruksjonsmål (lag, vegg, klaring, hempe)</summary>
+        <div>
+          <div class="grid3">
+            <label>Nedre støttekant (mm)
+              <input type="number" id="cadBottomH" step="0.1" min="0.4" max="5" value="0.8">
+            </label>
+            <label>Papirspor høyde (mm)
+              <input type="number" id="cadSlotH" step="0.1" min="0.2" max="2" value="0.4">
+            </label>
+            <label>Toppleppe høyde (mm)
+              <input type="number" id="cadTopH" step="0.1" min="0.2" max="3" value="0.6">
+            </label>
+          </div>
+          <div class="grid3">
+            <label>Rammebredde (mm)
+              <input type="number" id="cadFrameW" step="0.1" min="1.2" max="10" value="2.5">
+            </label>
+            <label>Toppleppe bredde (mm)
+              <input type="number" id="cadLipW" step="0.1" min="0.8" max="6" value="1.8">
+            </label>
+            <label>Sideklaring papir totalt (mm)
+              <input type="number" id="cadPaperClear" step="0.1" min="0" max="3" value="0.6">
+            </label>
+          </div>
+          <div class="grid3">
+            <label>Hempe veggtykkelse (mm)
+              <input type="number" id="cadLoopWall" step="0.1" min="1.2" max="6" value="2.0">
+            </label>
+            <label>Hempe dybde (mm)
+              <input type="number" id="cadLoopDepth" step="0.1" min="2" max="15" value="4.0">
+            </label>
+            <label>Filament tetthet (g/cm³)
+              <input type="number" id="cadDensity" step="0.01" min="0.8" max="2.5" value="1.24">
+            </label>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Byggeplate og produksjonsmodus</h2>
+      <div class="grid3">
+        <label>Modus
+          <select id="plateMode">
+            <option value="single">Enkeltmodell</option>
+            <option value="multi_same">Flere identiske</option>
+            <option value="mixed">Blandet byggeplate (Bibliotek)</option>
+          </select>
+        </label>
+        <label>Antall (identiske)
+          <input type="number" id="plateQty" min="1" max="200" step="1" value="4">
+        </label>
+        <label>Avstand mellom modeller (mm)
+          <input type="number" id="plateGap" min="0" max="30" step="0.5" value="5">
+        </label>
+      </div>
+      <div class="grid3">
+        <label>Kantmargin (mm)
+          <input type="number" id="plateMargin" min="0" max="30" step="1" value="5">
+        </label>
+        <label>Brim-tillegg (mm)
+          <input type="number" id="plateBrim" min="0" max="15" step="0.5" value="0">
+        </label>
+        <label>Velg plate
+          <select id="plateSelect"></select>
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn sec sm" id="btnFillPlate">Fyll byggeplaten maks</button>
+      </div>
+      <div id="plateStats" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>Eksport og deling (3MF / ZIP / STL)</h2>
+      <div class="grid2">
+        <button class="btn" id="btnDownload3mf">Last ned valgt plate (.3mf)</button>
+        <button class="btn sec" id="btnShare3mf">Del valgt plate (.3mf)</button>
+        <button class="btn grn" id="btnShareZip">Del alle plater (.zip)</button>
+        <button class="btn sec" id="btnDownloadZip">Last ned alle plater (.zip)</button>
+      </div>
+      <div class="row">
+        <button class="btn sec sm" id="btnDownloadStl">Last ned .stl (enkeltmodell)</button>
+      </div>
+      <div id="exportStatus" class="status" style="display:none;"></div>
+      <div class="sub">MERK: <b>Del alle plater (.zip)</b> pakker hver byggeplate som sin egen ekte <code>.3mf</code>-fil inni <code>.zip</code>-arkivet.</div>
+    </div>
+  </section>
+
+  <!-- SKRIVER -->
+  <section id="panel-printer" class="panel">
+    <div class="card">
+      <h2>Bluetooth-tilkobling (CLK017 / X6h-FEDF)</h2>
+      <div id="btStatus" class="status">Frakoblet</div>
+      <div class="row">
+        <button class="btn" id="btnBtConnect">Koble til</button>
+        <button class="btn sec" id="btnBtDisconnect">Koble fra</button>
+        <button class="btn red" id="btnBtStop">Stopp utskrift</button>
+      </div>
+      <div class="progress-wrap" id="progWrap"><div class="progress-bar" id="progBar"></div></div>
+      <div class="grid3">
+        <label>Antall eksemplarer
+          <input type="number" id="printCopies" min="1" max="20" step="1" value="1">
+        </label>
+        <label>Utskriftsenergi (0–65535)
+          <input type="number" id="btEnergy" min="1000" max="65535" step="500" value="35000">
+        </label>
+        <label>BLE-pakkestørrelse (byte)
+          <input type="number" id="btChunkSize" min="20" max="180" step="10" value="20">
+        </label>
+      </div>
+      <details>
+        <summary>Avanserte skriverinnstillinger & mating</summary>
+        <div>
+          <div class="grid3">
+            <label>Skrivehodebredde (px)
+              <input type="number" id="btWidthPx" min="192" max="576" step="8" value="384">
+            </label>
+            <label>Forsinkelse per pakke (ms)
+              <input type="number" id="btDelay" min="4" max="120" step="1" value="18">
+            </label>
+            <label>Bitrekkefølge
+              <select id="btLsbFirst">
+                <option value="1">LSB først (Cat Printer)</option>
+                <option value="0">MSB først</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid3">
+            <label>Terskel svart/hvitt (0–255)
+              <input type="number" id="btThreshold" min="50" max="230" step="5" value="140">
+            </label>
+            <label>Mating før (linjer)
+              <input type="number" id="feedBefore" min="0" max="200" step="5" value="10">
+            </label>
+            <label>Mating mellom (linjer)
+              <input type="number" id="feedBetween" min="0" max="200" step="5" value="40">
+            </label>
+          </div>
+          <div class="grid3">
+            <label>Mating etter (linjer)
+              <input type="number" id="feedAfter" min="0" max="200" step="5" value="60">
+            </label>
+          </div>
+        </div>
+      </details>
+      <div class="row">
+        <button class="btn" id="btnPrintFromTab">Skriv ut gjeldende etikett</button>
+        <button class="btn sec" id="btnTestPattern">Testutskrift</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Fysisk utskriftskalibrering</h2>
+      <div class="sub">Skriv ut testrammen (nominelt 20 × 30 mm) og mål den for at etikettene skal passe eksakt i 3D-holderen.</div>
+      <div class="row">
+        <button class="btn sec" id="btnPrintCal">Skriv ut kalibreringsetikett (20 × 30 mm)</button>
+      </div>
+      <div class="grid2">
+        <label>Målt bredde X (mm, nominelt 20.0)
+          <input type="number" id="calMeasuredX" step="0.1" min="10" max="40" value="20.0">
+        </label>
+        <label>Målt lengde Y (mm, nominelt 30.0)
+          <input type="number" id="calMeasuredY" step="0.1" min="15" max="60" value="30.0">
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn grn" id="btnApplyCal">Lagre kalibrering</button>
+        <button class="btn sec" id="btnResetCal">Nullstill (1.00 / 1.00)</button>
+      </div>
+      <div id="calInfo" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>BLE-diagnostikklogg</h2>
+      <div id="btLog" class="status mono" style="max-height:180px;overflow-y:auto;">Klar.</div>
+      <button class="btn sec sm" id="btnClearLog">Tøm logg</button>
+    </div>
+  </section>
+
+  <!-- BIBLIOTEK -->
+  <section id="panel-library" class="panel">
+    <div class="card">
+      <h2>Lagre gjeldende design (+ holder) som mal</h2>
+      <div class="grid2">
+        <label>Malnavn
+          <input type="text" id="tplName" placeholder="f.eks. Chromecast 5V">
+        </label>
+        <label>Kategori
+          <input type="text" id="tplCat" placeholder="f.eks. Strøm, Nettverk, Lyd">
+        </label>
+      </div>
+      <button class="btn grn" id="btnSaveTpl">Lagre ny mal</button>
+    </div>
+
     <div class="card">
       <h2>Lagrede maler</h2>
-      <div id="templateList"></div>
-      <div class="btn-row" style="margin-top:12px;">
-        <button class="btn btn-outline" onclick="exportTemplatesJSON()">Eksporter .json</button>
-        <label class="btn btn-outline" style="cursor:pointer;">
-          Importer .json
-          <input type="file" accept=".json" style="display:none;" onchange="importTemplatesJSON(event)">
+      <div class="grid2">
+        <input type="text" id="tplSearch" placeholder="Søk etter navn eller kategori...">
+        <select id="tplSort">
+          <option value="name">Sorter: Navn</option>
+          <option value="cat">Sorter: Kategori</option>
+          <option value="newest">Sorter: Nyeste</option>
+        </select>
+      </div>
+      <div id="tplList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Produksjonsliste (etiketter + 3D-holdere)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Mal</th><th>Etik.</th><th>Hold.</th><th>Print</th><th>3MF</th></tr>
+          </thead>
+          <tbody id="prodTableBody"></tbody>
+        </table>
+      </div>
+      <div id="prodTotals" class="status"></div>
+      <div class="row">
+        <button class="btn" id="btnProdPrint">Skriv ut valgte etiketter</button>
+        <button class="btn grn" id="btnProd3mf">Åpne blandet byggeplate</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INNSTILLINGER -->
+  <section id="panel-settings" class="panel">
+    <div class="card">
+      <h2>Byggeplateprofil</h2>
+      <div class="grid3">
+        <label>Platebredde X (mm)
+          <input type="number" id="setBedX" min="100" max="500" step="1" value="256">
+        </label>
+        <label>Platedybde Y (mm)
+          <input type="number" id="setBedY" min="100" max="500" step="1" value="256">
+        </label>
+        <label>Dyse (mm)
+          <input type="number" id="setNozzle" min="0.2" max="1.0" step="0.1" value="0.4">
         </label>
       </div>
     </div>
-  </div>
-</div>
+
+    <div class="card">
+      <h2>Sikkerhetskopi og gjenoppretting</h2>
+      <div class="grid2">
+        <button class="btn" id="btnExportJson">Eksporter full JSON-backup</button>
+        <button class="btn sec" id="btnImportJson">Importer full JSON-backup</button>
+      </div>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
+      <button class="btn red" id="btnFactoryReset">Tilbakestill til standardverdier</button>
+      <div id="settingsStatus" class="status" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Versjon og status</h2>
+      <div class="sub">
+        <b>Kabelkort Designer v2.1.1</b> – Selvstendig etter innlasting, uten eksterne biblioteker.<br><br>
+        <b>Implementert:</b> Synkron <code>Path2D</code>-ikontegning (30 ikoner), cellebasert manifold-geometrimotor med full topologisk kontroll (kanter, hjørnepunkter/vertex-manifold, orientering og volum), eksakt svart-hvitt raster-forhåndsvisning, eksakte borrelåsåpninger uten krymping, 2 hemper totalt som standard, prioritert BLE-karakteristikk (20 byte standard, avviser ukjente karakteristikker), pinch-to-zoom + <code>＋ / −</code>-knapper, eksport av valgt plate (3MF) og alle plater (ZIP), full JSON-backup, V1/V2-kompatibilitet og trygg 0-verdihåndtering.
+      </div>
+    </div>
+  </section>
+</main>
 
 <script>
-// ================= IKONBIBLIOTEK =================
-const ICONS = [
-  { id: 'none', name: 'Ingen', svg: '' },
-  { id: 'plug', name: 'Strøm', svg: '<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0V8zM12 18v4" stroke-width="2" stroke-linecap="round"/>' },
-  { id: 'chromecast', name: 'Cast', svg: '<circle cx="10" cy="14" r="6" stroke-width="2"/><text x="10" y="17" font-size="8" font-weight="bold" text-anchor="middle" fill="#000" stroke="none">G</text><path d="M13 9c2-4 7-4 7 1v3h-3" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 'rpi', name: 'RPi', svg: '<rect x="3" y="5" width="18" height="14" rx="2" stroke-width="1.8"/><rect x="8" y="8" width="6" height="8" fill="#000" stroke="none"/><path d="M17 9h3M17 15h3" stroke-width="1.8"/>' },
-  { id: 'desk', name: 'Bord', svg: '<path d="M3 6h18M6 6v12M18 6v12M4 18h4M16 18h4M12 9v6M10 11l2-2 2 2M10 13l2 2 2-2" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 'speaker', name: 'Lyd', svg: '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="#000" stroke-width="1.5"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 'minipc', name: 'Mini-PC', svg: '<rect x="2" y="5" width="12" height="9" rx="1" stroke-width="1.8"/><path d="M8 14v4M5 18h6" stroke-width="1.8"/><rect x="16" y="4" width="6" height="14" rx="1" stroke-width="1.8"/><circle cx="19" cy="15" r="0.8" fill="#000" stroke="none"/>' },
-  { id: 'hdd', name: 'Disk', svg: '<rect x="4" y="3" width="16" height="18" rx="2" stroke-width="1.8"/><circle cx="12" cy="11" r="4" stroke-width="1.8"/><circle cx="12" cy="11" r="1" fill="#000" stroke="none"/><path d="M12 11l3 3" stroke-width="1.8"/>' },
-  { id: 'laptop', name: 'Laptop', svg: '<rect x="4" y="5" width="16" height="10" rx="1" stroke-width="1.8"/><path d="M2 15h20l-2 4H4l-2-4z" stroke-width="1.8" stroke-linejoin="round"/>' },
-  { id: 'router', name: 'Ruter', svg: '<rect x="3" y="13" width="18" height="6" rx="2" stroke-width="1.8"/><path d="M7 13V6M17 13V6" stroke-width="1.8" stroke-linecap="round"/><circle cx="7" cy="16" r="1" fill="#000" stroke="none"/><circle cx="11" cy="16" r="1" fill="#000" stroke="none"/>' },
-  { id: 'switch', name: 'LAN', svg: '<rect x="2" y="9" width="20" height="8" rx="1.5" stroke-width="1.8"/><rect x="5" y="11.5" width="2.5" height="3" fill="#000" stroke="none"/><rect x="9" y="11.5" width="2.5" height="3" fill="#000" stroke="none"/><rect x="13" y="11.5" width="2.5" height="3" fill="#000" stroke="none"/><rect x="17" y="11.5" width="2.5" height="3" fill="#000" stroke="none"/>' },
-  { id: 'server', name: 'NAS', svg: '<rect x="4" y="3" width="16" height="5" rx="1" stroke-width="1.8"/><rect x="4" y="9.5" width="16" height="5" rx="1" stroke-width="1.8"/><rect x="4" y="16" width="16" height="5" rx="1" stroke-width="1.8"/>' },
-  { id: 'wifi', name: 'Wi-Fi', svg: '<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="19" r="1.3" fill="#000" stroke="none"/>' },
-  { id: 'ethernet', name: 'RJ45', svg: '<rect x="6" y="4" width="12" height="10" rx="1" stroke-width="1.8"/><path d="M9 4v3M12 4v3M15 4v3M12 14v6M9 14l1 6M15 14l-1 6" stroke-width="1.8"/>' },
-  { id: 'usb', name: 'USB', svg: '<circle cx="12" cy="19" r="2" fill="#000" stroke="none"/><path d="M12 17V4M12 4l-3 3M12 4l3 3M12 13l-4-2V8M12 11l4-2V7" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 'hdmi', name: 'HDMI', svg: '<path d="M4 8h16l-2 8H6L4 8z" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 12h8" stroke-width="2"/>' },
-  { id: 'barrel', name: 'Barrel', svg: '<path d="M2 12h5" stroke-width="2"/><rect x="7" y="8" width="6" height="8" rx="1" fill="#000" stroke="none"/><rect x="13" y="9.5" width="7" height="5" stroke-width="1.8"/><circle cx="20" cy="12" r="2" stroke-width="1.5"/>' },
-  { id: 'battery', name: 'Batteri', svg: '<rect x="3" y="7" width="16" height="10" rx="1.5" stroke-width="1.8"/><path d="M21 10v4M11 9.5l-2 2.5h4l-2 2.5" stroke-width="1.8" stroke-linecap="round"/>' },
-  { id: 'tv', name: 'TV', svg: '<rect x="2" y="5" width="20" height="13" rx="1.5" stroke-width="1.8"/><path d="M8 21h8M12 18v3" stroke-width="1.8"/>' },
-  { id: 'phone', name: 'Mobil', svg: '<rect x="7" y="2" width="10" height="20" rx="2" stroke-width="1.8"/><circle cx="12" cy="18" r="1" fill="#000" stroke="none"/>' },
-  { id: 'smarthome', name: 'Hjem', svg: '<path d="M3 11l9-8 9 8v10H3V11z" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="14" r="2" fill="#000" stroke="none"/>' },
-  { id: 'led', name: 'Lys', svg: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" stroke-width="1.8"/>' },
-  { id: 'cam', name: 'Kamera', svg: '<path d="M3 9l12-4 3 8-12 4-3-8zM16 14l5 4v-4" stroke-width="1.8" stroke-linejoin="round"/>' },
-  { id: 'printer3d', name: '3D-pr', svg: '<rect x="4" y="3" width="16" height="18" rx="1.5" stroke-width="1.8"/><path d="M4 16h16M12 7v5M9 12h6" stroke-width="1.8"/>' },
-  { id: 'gamepad', name: 'Spill', svg: '<rect x="3" y="8" width="18" height="9" rx="4" stroke-width="1.8"/><path d="M7 12.5h3M8.5 11v3" stroke-width="1.6"/><circle cx="16" cy="11.5" r="0.9" fill="#000" stroke="none"/><circle cx="17.5" cy="13.5" r="0.9" fill="#000" stroke="none"/>' },
-  { id: 'headphones', name: 'Lyd/HP', svg: '<path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke-width="1.8"/><rect x="3" y="13" width="4" height="6" rx="1.5" fill="#000" stroke="none"/><rect x="17" y="13" width="4" height="6" rx="1.5" fill="#000" stroke="none"/>' },
-  { id: 'fan', name: 'Vifte', svg: '<circle cx="12" cy="12" r="9" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="#000" stroke="none"/><path d="M12 10c0-4 4-4 4-1M14 12c4 0 4 4 1 4M12 14c0 4-4 4-4 1M10 12c-4 0-4-4-1-4" stroke-width="1.6"/>' },
-  { id: 'tool', name: 'Verktøy', svg: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5 2-3z" stroke-width="1.8" stroke-linejoin="round"/>' },
-  { id: 'bt', name: 'BT', svg: '<path d="M7 7l10 10-5 5V2l5 5L7 17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
-  { id: 'bolt', name: 'Volt', svg: '<path d="M13 2L4 14h7l-1 8 10-12h-7l1-8z" fill="#000" stroke="none"/>' }
-];
+(() => {
+  'use strict';
 
-// ================= STATE =================
-let state = {
-  icon: 'chromecast',
-  lines: [
-    { text: 'STRØMFORSYNING', size: 24, weight: '700' },
-    { text: 'GOOGLE CHROMECAST', size: 19, weight: '700' },
-    { text: '5 V · 1 A · 5 W · DC', size: 20, weight: '700' },
-    { text: 'Modell: GL0402', size: 15, weight: '400' }
-  ]
-};
-const STORAGE_KEY = 'kabelkort_templates_v1';
+  const STORAGE_KEY = 'kabelkort_designer_v21';
+  const OLD_KEYS = ['kabelkort_designer_v2', 'kabelkort_templates_v1'];
+  const DEFAULT_PX_PER_MM = 8;
 
-// ================= INIT =================
-function init() {
-  renderIconGrid();
-  renderLines();
-  renderAll();
-  renderTemplateList();
-}
+  const num = (v, def) => {
+    if (v === '' || v === null || v === undefined) return def;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : def;
+  };
+  const safeClone = obj => JSON.parse(JSON.stringify(obj));
+  const $ = id => document.getElementById(id);
 
-function showStatus(msg, type = '') {
-  const el = document.getElementById('statusBox');
-  el.textContent = msg;
-  el.className = 'status-msg show ' + type;
-  clearTimeout(window._statusTimer);
-  window._statusTimer = setTimeout(() => { el.classList.remove('show'); }, 4500);
-}
+  const ICONS = {
+    none: { label: 'Ingen', d: '' },
+    power: { label: 'Strøm', d: 'M13 2L3 14h7l-1 8 10-12h-7l1-8z' },
+    plug: { label: 'Støpsel', d: 'M8 3v5M16 3v5M6 8h12v4a6 6 0 0 1-12 0V8zM12 18v4' },
+    barrel: { label: 'Barrel', d: 'M4 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M7 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M12 12h9' },
+    ac: { label: 'AC ~', d: 'M3 12c2.5-6 5.5-6 9 0s6.5 6 9 0' },
+    dc: { label: 'DC =', d: 'M3 9h18M3 15h4M10 15h4M17 15h4' },
+    router: { label: 'Ruter', d: 'M5 13h14a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2zM7 13V8M17 13V8M7 16h.1M11 16h.1' },
+    wifi: { label: 'Wi-Fi', d: 'M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19h.1' },
+    lan: { label: 'LAN', d: 'M6 5h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 9h2M14 9h2M10 17v3h4v-3' },
+    rj45: { label: 'RJ45', d: 'M6 4h12v10l-3 3v3H9v-3l-3-3V4zM9 7v4M12 7v4M15 7v4' },
+    usb: { label: 'USB', d: 'M12 20V5M12 5l-3 3M12 5l3 3M12 14l-4-3V8M12 11l4-2v2' },
+    usbc: { label: 'USB-C', d: 'M6 9h12a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6zM7 12h10' },
+    hdmi: { label: 'HDMI', d: 'M4 8h16v6l-3 3H7l-3-3V8zM8 12h8' },
+    dp: { label: 'DisplayP', d: 'M4 7h13l3 3v7H4V7zM8 12h8' },
+    rpi: { label: 'RPi', d: 'M6 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM7 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M14 10h3M14 14h3' },
+    nas: { label: 'NAS', d: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM4 10h16M4 16h16M8 7h.1M8 13h.1' },
+    server: { label: 'Server', d: 'M4 3h16v5H4zM4 10h16v5H4zM4 17h16v4H4z' },
+    tv: { label: 'TV', d: 'M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 21h8M12 17v4' },
+    cast: { label: 'Cast', d: 'M2 16a5 5 0 0 1 5 5M2 12a9 9 0 0 1 9 9M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6' },
+    audio: { label: 'Lyd', d: 'M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13' },
+    mic: { label: 'Mikrofon', d: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8' },
+    battery: { label: 'Batteri', d: 'M5 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM21 10v4M7 10v4M11 10v4' },
+    laptop: { label: 'Laptop', d: 'M6 5h12a2 2 0 0 1 2 2v9H4V7a2 2 0 0 1 2-2zM2 19h20' },
+    pc: { label: 'Mini-PC', d: 'M5 8h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM7 12.5h.1M12 12.5h6' },
+    disk: { label: 'Disk', d: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 4v6' },
+    phone: { label: 'Mobil', d: 'M9 2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.1' },
+    printer: { label: 'Printer', d: 'M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z' },
+    lamp: { label: 'Lys', d: 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.3h6c0-1 .3-1.8 1-2.3A7 7 0 0 0 12 2z' },
+    camera: { label: 'Kamera', d: 'M4 7h4l2-2h4l2 2h4v12H4V7zM9 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0' },
+    warning: { label: 'Varsel', d: 'M12 3l10 18H2L12 3zM12 9v5M12 17h.1' }
+  };
 
-function switchTab(id, btn) {
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + id).classList.add('active');
-  btn.classList.add('active');
-  if (id === 'templates') renderTemplateList();
-}
-
-function renderIconGrid() {
-  const grid = document.getElementById('iconGrid');
-  grid.innerHTML = '';
-  ICONS.forEach(ic => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'icon-btn' + (state.icon === ic.id ? ' selected' : '');
-    b.innerHTML = (ic.svg ? `<svg viewBox="0 0 24 24">${ic.svg}</svg>` : `<div style="height:24px;display:flex;align-items:center;">—</div>`) + `<span>${ic.name}</span>`;
-    b.onclick = () => {
-      state.icon = ic.id;
-      document.getElementById('selectedIconName').textContent = ic.name;
-      renderIconGrid();
-      renderAll();
+  function defaultState() {
+    return {
+      theme: 'light',
+      design: {
+        widthMm: 48.0,
+        icon: 'router', iconPos: 'top', iconSize: 56, iconGap: 8, lineGap: 6, padX: 14, padY: 14,
+        borderStyle: 'none', borderWidth: 2, borderPad: 6, heightMode: 'auto', manualHeightMm: 30.5, showCutLines: true, previewBwRaster: true,
+        lines: [
+          { type: 'text', text: 'STRØMFORSYNING', size: 28, weight: '800', font: 'sans', align: 'center' },
+          { type: 'divider', thickness: 2, widthPct: 80, style: 'solid', space: 6 },
+          { type: 'text', text: 'GOOGLE CHROMECAST', size: 22, weight: '700', font: 'sans', align: 'center' },
+          { type: 'text', text: '5 V · 1 A · 5 W · DC', size: 20, weight: '600', font: 'mono', align: 'center' },
+          { type: 'spacer', height: 6 },
+          { type: 'text', text: 'Modell: GL0402', size: 17, weight: '400', font: 'sans', align: 'center' }
+        ]
+      },
+      cad: {
+        autoSize: true, labelX: 30.5, labelY: 48.0, bottomH: 0.8, slotH: 0.4, topH: 0.6,
+        frameW: 2.5, lipW: 1.8, paperClear: 0.6, velcroW: 9.0, velcroClear: 1.5,
+        loopCount: 2, loopWall: 2.0, loopDepth: 4.0, density: 1.24
+      },
+      plate: { mode: 'single', qty: 4, gap: 5, margin: 5, brim: 0, bedX: 256, bedY: 256, nozzle: 0.4, selectedPlateIdx: 0 },
+      printer: { widthPx: 384, energy: 35000, chunkSize: 20, delayMs: 18, lsbFirst: true, threshold: 140, copies: 1, feedBefore: 10, feedBetween: 40, feedAfter: 60, calScaleX: 1.0, calScaleY: 1.0 },
+      templates: [
+        {
+          id: 'tpl_chromecast', name: 'Chromecast', category: 'Strøm', created: Date.now() - 4000,
+          prodQtyLabel: 2, prodQtyHolder: 2, prodPrint: true, prod3mf: true,
+          design: {
+            widthMm: 48.0, icon: 'cast', iconPos: 'top', iconSize: 52, iconGap: 8, lineGap: 6, padX: 14, padY: 14,
+            borderStyle: 'solid', borderWidth: 2, borderPad: 6, heightMode: 'auto', manualHeightMm: 30.5, showCutLines: true, previewBwRaster: true,
+            lines: [
+              { type: 'text', text: 'CHROMECAST', size: 28, weight: '800', font: 'sans', align: 'center' },
+              { type: 'text', text: '5 V · 1 A · 5 W · DC', size: 20, weight: '600', font: 'mono', align: 'center' }
+            ]
+          },
+          cad: null
+        },
+        {
+          id: 'tpl_rpi', name: 'Raspberry Pi', category: 'Datamaskin', created: Date.now() - 3000,
+          prodQtyLabel: 2, prodQtyHolder: 2, prodPrint: true, prod3mf: true,
+          design: {
+            widthMm: 48.0, icon: 'rpi', iconPos: 'top', iconSize: 52, iconGap: 8, lineGap: 6, padX: 14, padY: 14,
+            borderStyle: 'none', borderWidth: 2, borderPad: 6, heightMode: 'auto', manualHeightMm: 30.5, showCutLines: true, previewBwRaster: true,
+            lines: [
+              { type: 'text', text: 'RASPBERRY PI', size: 26, weight: '800', font: 'sans', align: 'center' },
+              { type: 'text', text: '5 V · 3 A · USB-C', size: 20, weight: '600', font: 'mono', align: 'center' }
+            ]
+          },
+          cad: null
+        }
+      ]
     };
-    grid.appendChild(b);
-  });
-  const cur = ICONS.find(i => i.id === state.icon);
-  document.getElementById('selectedIconName').textContent = cur ? cur.name : '';
-}
-
-function renderLines() {
-  const cont = document.getElementById('linesContainer');
-  cont.innerHTML = '';
-  state.lines.forEach((ln, idx) => {
-    const row = document.createElement('div');
-    row.className = 'line-row';
-    const inp = document.createElement('input');
-    inp.type = 'text';
-    inp.value = ln.text;
-    inp.oninput = e => { state.lines[idx].text = e.target.value; renderAll(); };
-
-    const selSize = document.createElement('select');
-    [13, 15, 17, 19, 22, 24, 28, 32].forEach(sz => {
-      const o = document.createElement('option');
-      o.value = sz; o.textContent = sz + ' px';
-      if (Number(ln.size) === sz) o.selected = true;
-      selSize.appendChild(o);
-    });
-    selSize.onchange = e => { state.lines[idx].size = Number(e.target.value); renderAll(); };
-
-    const selW = document.createElement('select');
-    [['400','Tynn'], ['700','Fet']].forEach(([v,lbl]) => {
-      const o = document.createElement('option');
-      o.value = v; o.textContent = lbl;
-      if (String(ln.weight) === v) o.selected = true;
-      selW.appendChild(o);
-    });
-    selW.onchange = e => { state.lines[idx].weight = e.target.value; renderAll(); };
-
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'btn btn-danger';
-    del.textContent = '×';
-    del.onclick = () => { state.lines.splice(idx, 1); renderLines(); renderAll(); };
-
-    row.append(inp, selSize, selW, del);
-    cont.appendChild(row);
-  });
-}
-
-function addLine() {
-  state.lines.push({ text: 'Ny tekstlinje', size: 16, weight: '400' });
-  renderLines();
-  renderAll();
-}
-
-// ================= MÅL & TEGNING =================
-function getMetrics() {
-  const pxPerMm = 8; // 384px / 48mm
-  const labelWmm = Math.max(25, Math.min(80, Number(document.getElementById('labelWidthMm').value) || 48));
-  const velcroWmm = Math.max(5, Math.min(40, Number(document.getElementById('velcroWidthMm').value) || 9));
-  const canvas = document.getElementById('labelCanvas');
-  const labelHmm = Math.round((canvas.height / pxPerMm) * 10) / 10;
-
-  // 3D-ramme dimensjoner (mm)
-  const frameMargin = 2.5;
-  const outerW = Math.round((labelWmm + frameMargin * 2) * 10) / 10;
-  const outerH = Math.round((labelHmm + frameMargin * 2) * 10) / 10;
-  const slotW = Math.round((velcroWmm + 1.5) * 10) / 10; // +1.5mm klaring
-  return { pxPerMm, labelWmm, labelHmm, velcroWmm, slotW, outerW, outerH, totalT: 1.8 };
-}
-
-function drawSvgIconOnCanvas(ctx, iconObj, cx, cy, size) {
-  return new Promise(resolve => {
-    if (!iconObj || !iconObj.svg) return resolve();
-    const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="#000000">${iconObj.svg}</svg>`;
-    const img = new Image();
-    img.onload = () => {
-      ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
-      resolve();
-    };
-    img.onerror = () => resolve();
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
-  });
-}
-
-async function renderAll() {
-  const canvas = document.getElementById('labelCanvas');
-  const ctx = canvas.getContext('2d');
-  const W = 384; // Standard bredde for 58mm/CLK017 termisk printer
-  const iconObj = ICONS.find(i => i.id === state.icon);
-  const hasIcon = iconObj && iconObj.svg;
-
-  let totalH = 24;
-  if (hasIcon) totalH += 72;
-  state.lines.forEach(ln => { totalH += Number(ln.size) + 12; });
-  totalH += 22;
-
-  canvas.width = W;
-  canvas.height = Math.max(120, Math.round(totalH));
-
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  let y = 24;
-  if (hasIcon) {
-    await drawSvgIconOnCanvas(ctx, iconObj, W / 2, y + 28, 56);
-    y += 72;
   }
 
-  ctx.fillStyle = '#000000';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  state.lines.forEach(ln => {
-    ctx.font = `${ln.weight} ${ln.size}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.fillText(ln.text || '', W / 2, y, W - 24);
-    y += Number(ln.size) + 12;
-  });
+  let state = defaultState();
+  let undoStack = [], redoStack = [];
+  let cadViewMode = '2d';
+  let cam = { yaw: -0.65, pitch: 0.55, zoom: 1.0 };
+  let isDragging3D = false, lastDragX = 0, lastDragY = 0, lastPinchDist = null;
+  let btDevice = null, btServer = null, btWriteChar = null;
+  let btBusy = false, btAbort = false, btConnecting=false;
 
-  // Liten skillelinje over og under hvis mer enn 1 linje
-  const m = getMetrics();
-  document.getElementById('liveDims').innerHTML =
-    `Etikett: <strong>${m.labelWmm} × ${m.labelHmm} mm</strong> &nbsp;|&nbsp; ` +
-    `3D-ramme: <strong>${m.outerW} × ${m.outerH} × ${m.totalT} mm</strong> &nbsp;|&nbsp; ` +
-    `Borrelåsspor (Y): <strong>${m.slotW} mm</strong>`;
-
-  document.getElementById('dims3dDetail').innerHTML =
-    `<strong>Yttermål brikke:</strong> ${m.outerW} × ${m.outerH} mm (tykkelse ${m.totalT} mm)<br>` +
-    `<strong>Indre papirlomme:</strong> ${m.labelWmm + 0.8} × ${m.labelHmm + 0.8} mm<br>` +
-    `<strong>Topp-spalte (X-akse):</strong> Innskyv ovenfra med innvendig trappelomme<br>` +
-    `<strong>Borrelåsspalte (Y-akse):</strong> ${m.slotW} mm (${m.velcroWmm} mm + 1,5 mm klaring)`;
-}
-
-// ================= PNG NEDLASTING =================
-function downloadPNG() {
-  const canvas = document.getElementById('labelCanvas');
-  const url = canvas.toDataURL('image/png');
-  const a = document.createElement('a');
-  const name = (document.getElementById('templateName').value || 'kabelkort').replace(/[^a-zA-Z0-9_-]/g, '_');
-  a.href = url;
-  a.download = name + '.png';
-  a.click();
-  showStatus('PNG lastet ned!', 'ok');
-}
-
-// ================= WEB BLUETOOTH (CANAL TOYS CLK017 / CAT PRINTER) =================
-function crc8(bytes) {
-  let crc = 0;
-  for (let b of bytes) {
-    crc ^= b;
-    for (let i = 0; i < 8; i++) {
-      crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
-    }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   }
-  return crc;
-}
 
-function makePacket(cmd, data) {
-  const len = data.length;
-  const pkt = new Uint8Array(8 + len);
-  pkt[0] = 0x51; pkt[1] = 0x78;
-  pkt[2] = cmd; pkt[3] = 0x00;
-  pkt[4] = len & 0xff; pkt[5] = (len >> 8) & 0xff;
-  pkt.set(data, 6);
-  pkt[6 + len] = crc8(data);
-  pkt[7 + len] = 0xff;
-  return pkt;
-}
-
-async function printBluetooth() {
-  if (!navigator.bluetooth) {
-    showStatus('Web Bluetooth støttes ikke i denne nettleseren/forhåndsvisningen. Lagre HTML-filen og åpne den i Google Chrome på Android/PC.', 'err');
-    return;
-  }
-  try {
-    showStatus('Søker etter Canal Toys CLK017...', '');
-    const device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: ['0000ae30-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb']
-    });
-    const server = await device.gatt.connect();
-    const services = await server.getPrimaryServices();
-    let writeChar = null;
-    for (const s of services) {
-      const chars = await s.getCharacteristics();
-      for (const c of chars) {
-        if (c.properties.writeWithoutResponse || c.properties.write) {
-          writeChar = c;
-          break;
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_KEYS[0]);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const def = defaultState();
+        state = {
+          theme: parsed.theme || def.theme,
+          design: Object.assign({}, def.design, parsed.design || {}),
+          cad: Object.assign({}, def.cad, parsed.cad || {}),
+          plate: Object.assign({}, def.plate, parsed.plate || {}),
+          printer: Object.assign({}, def.printer, parsed.printer || {}),
+          templates: Array.isArray(parsed.templates) ? parsed.templates : def.templates
+        };
+      }
+      const v1 = !raw && (localStorage.getItem(OLD_KEYS[1]) || localStorage.getItem('kabelkort_templates'));
+      if (v1) {
+        const arr = JSON.parse(v1);
+        if (Array.isArray(arr)) {
+          arr.forEach(item => {
+            if (item && item.name && !state.templates.some(t => t.name === item.name)) {
+              state.templates.push({
+                id: 'v1_' + Math.random().toString(36).slice(2, 8),
+                name: item.name, category: 'Importert V1', created: Date.now(),
+                prodQtyLabel: 1, prodQtyHolder: 1, prodPrint: false, prod3mf: false,
+                design: normalizeDesign(item.design || item),
+                cad: item.cad ? safeClone(item.cad) : null
+              });
+            }
+          });
         }
       }
-      if (writeChar) break;
-    }
-    if (!writeChar) throw new Error('Fant ingen skrivebar Bluetooth-karakteristikk.');
+      state = normalizeState(state);
+    } catch (e) { state = defaultState(); }
+  }
 
-    const canvas = document.getElementById('labelCanvas');
+  const clamp = (v, lo, hi, def) => Math.min(hi, Math.max(lo, num(v, def)));
+  function printerWidth() { return Math.round(clamp(state.printer.widthPx,192,576,384)/8)*8; }
+  function designWidth(d) { return Math.round(clamp(d.widthMm,15,100,48)*DEFAULT_PX_PER_MM); }
+  function normalizeDesign(d) {
+    const base = defaultState().design, x = {...base,...d};
+    const aliases = {chromecast:'cast',speaker:'audio',bolt:'power',minipc:'pc',hdd:'disk',ethernet:'rj45',switch:'lan',led:'lamp',cam:'camera',printer3d:'printer'};
+    x.icon = Object.hasOwn(ICONS,x.icon) ? x.icon : (aliases[x.icon] || 'none');
+    x.widthMm = clamp(d.widthMm ?? d.labelWidthMm,15,100,48);
+    x.lines = (Array.isArray(x.lines) ? x.lines : base.lines).filter(l => l && typeof l==='object').slice(0,100).map(l => ({
+      type: ['spacer','divider'].includes(l.type) ? l.type : 'text',
+      text: String(l.text ?? '').slice(0,500), size:clamp(l.size,8,64,20),
+      weight:['400','600','700','800'].includes(String(l.weight))?String(l.weight):'600',
+      font:['sans','serif','mono'].includes(l.font)?l.font:'sans', align:['left','center','right'].includes(l.align)?l.align:'center',
+      height:clamp(l.height,0,80,8), thickness:clamp(l.thickness,1,10,2),widthPct:clamp(l.widthPct,10,100,80),space:clamp(l.space,0,40,4),style:l.style==='dashed'?'dashed':'solid'
+    }));
+    for(const [k,lo,hi] of [['iconSize',16,160],['iconGap',0,60],['lineGap',0,40],['padX',0,60],['padY',0,60],['borderWidth',1,10],['borderPad',0,30],['manualHeightMm',6,150]]) x[k]=clamp(x[k],lo,hi,base[k]);
+    for(const [k,opts] of [['iconPos',['top','bottom','left','right']],['borderStyle',['none','solid','dashed','double']],['heightMode',['auto','manual']]]) if(!opts.includes(x[k])) x[k]=base[k];
+    return x;
+  }
+  function normalizeState(raw) {
+    const d = defaultState(), x = {theme:raw.theme==='dark'?'dark':'light',design:normalizeDesign(raw.design||{}),cad:{...d.cad,...raw.cad},plate:{...d.plate,...raw.plate},printer:{...d.printer,...raw.printer},templates:[]};
+    const ranges={cad:{labelX:[10,150],labelY:[10,150],bottomH:[0.4,5],slotH:[0.2,2],topH:[0.2,3],frameW:[1.2,10],lipW:[0.8,6],paperClear:[0,3],velcroW:[1,100],velcroClear:[0,10],loopCount:[0,4],loopWall:[1.2,6],loopDepth:[2,15],density:[0.8,2.5]},plate:{qty:[1,200],gap:[0,30],margin:[0,30],brim:[0,15],bedX:[100,500],bedY:[100,500],nozzle:[0.2,1],selectedPlateIdx:[0,199]},printer:{widthPx:[192,576],energy:[1000,65535],chunkSize:[20,180],delayMs:[5,100],threshold:[50,230],copies:[1,20],feedBefore:[0,200],feedBetween:[0,200],feedAfter:[0,200],calScaleX:[0.5,2],calScaleY:[0.5,2]}};
+    for(const [group, fields] of Object.entries(ranges)) for(const [k,[lo,hi]] of Object.entries(fields)) x[group][k]=clamp(x[group][k],lo,hi,d[group][k]);
+    if(!['single','multi_same','mixed'].includes(x.plate.mode)) x.plate.mode='single';
+    x.printer.widthPx=Math.round(x.printer.widthPx/8)*8;
+    const list=Array.isArray(raw.templates)?raw.templates:d.templates;
+    x.templates=list.filter(t=>t&&typeof t.name==='string').slice(0,500).map((t,i)=>({...t,id:String(t.id||'import_'+i),name:t.name.slice(0,150),category:String(t.category||''),design:normalizeDesign(t.design||t),cad:t.cad?Object.fromEntries(Object.entries(d.cad).map(([k,v])=>[k,k==='autoSize'?!!t.cad[k]:clamp(t.cad[k],...ranges.cad[k],v)])):null,prodQtyLabel:Math.round(clamp(t.prodQtyLabel,0,50,1)),prodQtyHolder:Math.round(clamp(t.prodQtyHolder,0,50,1))}));
+    return x;
+  }
+  function pushUndo() {
+    const snap = JSON.stringify({ design: state.design, cad: state.cad });
+    if (undoStack.length && undoStack[undoStack.length - 1] === snap) return;
+    undoStack.push(snap);
+    if (undoStack.length > 50) undoStack.shift();
+    redoStack = [];
+  }
+
+  function showStatus(elId, msg, cls = '') {
+    const el = $(elId);
+    if (!el) return;
+    el.style.display = 'block';
+    el.className = 'status' + (cls ? ' ' + cls : '');
+    el.textContent = msg;
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    if (name === 'cad') { if (state.cad.autoSize) renderLabelCanvas(); renderCadAll(); }
+    if (name === 'library') renderLibrary();
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    $('btnTheme').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+  }
+
+  function fontCss(line) {
+    const fam = line.font === 'serif' ? 'Georgia, "Times New Roman", serif'
+      : line.font === 'mono' ? 'ui-monospace, SFMono-Regular, Menlo, monospace'
+      : '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    return `${line.weight || '600'} ${num(line.size, 20)}px ${fam}`;
+  }
+
+  function drawIconSync(ctx, iconKey, x, y, size) {
+    const ic = ICONS[iconKey];
+    if (!ic || !ic.d || iconKey === 'none') return;
+    const p = new Path2D(ic.d);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size / 24, size / 24);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(p);
+    ctx.restore();
+  }
+
+  function measureLabel(design, widthPx) {
+    const tmp = document.createElement('canvas').getContext('2d');
+    const bExtra = design.borderStyle !== 'none' ? num(design.borderWidth, 2) + num(design.borderPad, 0) : 0;
+    const padX = num(design.padX, 0) + bExtra;
+    const padY = num(design.padY, 0) + bExtra;
+    const iconSize = design.icon !== 'none' ? num(design.iconSize, 48) : 0;
+    const iconGap = design.icon !== 'none' ? num(design.iconGap, 8) : 0;
+    const horizIcon = design.icon !== 'none' && (design.iconPos === 'left' || design.iconPos === 'right');
+    const rawW=widthPx-padX*2-(horizIcon?iconSize+iconGap:0); const availW=Math.max(1,rawW);
+
+    let textH = 0, overflow = rawW<=0 || iconSize>widthPx-2*padX;
+    const lineGap = num(design.lineGap, 0);
+    const lines = design.lines || [];
+
+    lines.forEach((ln, idx) => {
+      if (ln.type === 'spacer') textH += num(ln.height, 8);
+      else if (ln.type === 'divider') textH += num(ln.space, 4) * 2 + num(ln.thickness, 2);
+      else {
+        tmp.font = fontCss(ln);
+        if (tmp.measureText(ln.text || '').width > availW + 1) overflow = true;
+        textH += num(ln.size, 20) * 1.18;
+      }
+      if (idx < lines.length - 1) textH += lineGap;
+    });
+
+    const contentH = horizIcon ? Math.max(textH, iconSize) : (textH + (design.icon !== 'none' ? iconSize + iconGap : 0));
+    const autoH = Math.ceil(contentH + padY * 2);
+    const heightPx = design.heightMode === 'manual' ? Math.max(48, Math.round(num(design.manualHeightMm, 30.5) * DEFAULT_PX_PER_MM)) : Math.max(48, autoH);
+    overflow=overflow || heightPx<autoH;
+    const widthMm = (widthPx / DEFAULT_PX_PER_MM) * num(state.printer.calScaleX, 1);
+    const heightMm = (heightPx / DEFAULT_PX_PER_MM) * num(state.printer.calScaleY, 1);
+    return { widthPx, heightPx, widthMm, heightMm, padX, padY, iconSize, iconGap, horizIcon, availW, textH, overflow, bExtra };
+  }
+
+  function applyBwThreshold(ctx, w, h, thr) {
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      const v = l < thr ? 0 : 255;
+      d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function renderLabelCanvas(canvas = $('labelCanvas'), design = state.design, showGuides = true) {
+    const widthPx = designWidth(design);
+    const m = measureLabel(design, widthPx);
+    canvas.width = m.widthPx;
+    canvas.height = m.heightPx;
     const ctx = canvas.getContext('2d');
-    const W = 384;
-    const H = canvas.height;
-    const imgData = ctx.getImageData(0, 0, W, H).data;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, m.widthPx, m.heightPx);
 
-    const send = async (bytes) => {
-      if (writeChar.properties.writeWithoutResponse) {
-        await writeChar.writeValueWithoutResponse(bytes);
+    if (design.borderStyle && design.borderStyle !== 'none') {
+      const bw = num(design.borderWidth, 2);
+      const off = Math.max(bw / 2, (num(design.padX, 0) > 4 ? 4 : 1));
+      ctx.save(); ctx.strokeStyle = '#000000'; ctx.lineWidth = bw;
+      if (design.borderStyle === 'dashed') ctx.setLineDash([8, 6]);
+      ctx.strokeRect(off, off, m.widthPx - off * 2, m.heightPx - off * 2);
+      if (design.borderStyle === 'double') {
+        const off2 = off + bw + 2;
+        ctx.strokeRect(off2, off2, m.widthPx - off2 * 2, m.heightPx - off2 * 2);
+      }
+      ctx.restore();
+    }
+
+    let textXStart = m.padX, textBlockW = m.availW, iconX = (m.widthPx - m.iconSize) / 2, iconY = m.padY, textY = m.padY;
+    if (design.icon !== 'none') {
+      if (design.iconPos === 'top') { const t = m.iconSize + m.iconGap + m.textH; iconY = (m.heightPx - t) / 2; textY = iconY + m.iconSize + m.iconGap; }
+      else if (design.iconPos === 'bottom') { const t = m.iconSize + m.iconGap + m.textH; textY = (m.heightPx - t) / 2; iconY = textY + m.textH + m.iconGap; }
+      else if (design.iconPos === 'left') { iconX = m.padX; iconY = (m.heightPx - m.iconSize) / 2; textXStart = m.padX + m.iconSize + m.iconGap; textY = (m.heightPx - m.textH) / 2; }
+      else if (design.iconPos === 'right') { iconX = m.widthPx - m.padX - m.iconSize; iconY = (m.heightPx - m.iconSize) / 2; textXStart = m.padX; textY = (m.heightPx - m.textH) / 2; }
+    } else textY = (m.heightPx - m.textH) / 2;
+
+    const lineGap = num(design.lineGap, 0);
+    let y = textY;
+    ctx.fillStyle = '#000000'; ctx.textBaseline = 'top';
+    (design.lines || []).forEach((ln, idx) => {
+      if (ln.type === 'spacer') y += num(ln.height, 8);
+      else if (ln.type === 'divider') {
+        const sp = num(ln.space, 4), th = num(ln.thickness, 2);
+        const lw = textBlockW * (Math.min(100, Math.max(10, num(ln.widthPct, 80))) / 100);
+        const lx = textXStart + (textBlockW - lw) / 2;
+        ctx.save(); ctx.strokeStyle = '#000000'; ctx.lineWidth = th;
+        if (ln.style === 'dashed') ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(lx, y + sp + th / 2); ctx.lineTo(lx + lw, y + sp + th / 2); ctx.stroke(); ctx.restore();
+        y += sp * 2 + th;
       } else {
-        await writeChar.writeValue(bytes);
+        ctx.font = fontCss(ln); ctx.textAlign = ln.align || 'center';
+        const tx = ln.align === 'left' ? textXStart : ln.align === 'right' ? (textXStart + textBlockW) : (textXStart + textBlockW / 2);
+        ctx.fillText(ln.text || '', tx, y);
+        y += num(ln.size, 20) * 1.18;
       }
-      await new Promise(r => setTimeout(r, 12));
+      if (idx < design.lines.length - 1) y += lineGap;
+    });
+
+    if (design.icon !== 'none') drawIconSync(ctx, design.icon, iconX, iconY, m.iconSize);
+
+    if (!showGuides || design.previewBwRaster) {
+      applyBwThreshold(ctx, m.widthPx, m.heightPx, num(state.printer.threshold, 140));
+    }
+
+    if (showGuides && design.showCutLines) {
+      ctx.save(); ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.strokeRect(0.5, 0.5, m.widthPx - 1, m.heightPx - 1); ctx.restore();
+    }
+
+    if (canvas === $('labelCanvas')) {
+      $('lblDimsBadge').textContent = `${m.widthMm.toFixed(1)} × ${m.heightMm.toFixed(1)} mm`;
+      const warn = $('lblWarn');
+      warn.style.display = m.overflow || m.widthPx>printerWidth() ? 'block' : 'none';
+      warn.textContent = m.widthPx>printerWidth() ? 'Etiketten er bredere enn skrivehodet. Reduser etikettbredden før Bluetooth-utskrift.' : 'Innholdet får ikke plass i etiketten. Juster tekst, ikon eller mål.';
+      if (state.cad.autoSize) {
+        state.cad.labelX = Number(m.heightMm.toFixed(1));
+        state.cad.labelY = Number(m.widthMm.toFixed(1));
+        $('cadLabelX').value = state.cad.labelX;
+        $('cadLabelY').value = state.cad.labelY;
+      }
+      const g = computeHolderGeom(state.cad);
+      $('lblMeta').textContent = `Etikett: ${m.widthMm.toFixed(1)} × ${m.heightMm.toFixed(1)} mm | 3D-holder: ${g.outerX.toFixed(1)} × ${g.outerY.toFixed(1)} × ${g.totalH.toFixed(1)} mm | Borrelåsåpning: ${g.loopOpenW.toFixed(1)} mm`;
+    }
+    return m;
+  }
+
+  function computeHolderGeom(cad) {
+    const labelX = Math.max(10, num(cad.labelX, 30.5));
+    const labelY = Math.max(10, num(cad.labelY, 48.0));
+    const paperClear = Math.max(0, num(cad.paperClear, 0.6));
+    const frameW = Math.max(1.2, num(cad.frameW, 2.5));
+    const lipW = Math.max(0.8, num(cad.lipW, 1.8));
+    const bottomH = Math.max(0.4, num(cad.bottomH, 0.8));
+    const slotH = Math.max(0.2, num(cad.slotH, 0.4));
+    const topH = Math.max(0.2, num(cad.topH, 0.6));
+    const totalH = bottomH + slotH + topH;
+    const velcroW = Math.max(1, num(cad.velcroW, 9.0));
+    const velcroClear = Math.max(0, num(cad.velcroClear, 1.5));
+    const loopOpenW = velcroW + velcroClear;
+    const loopWall = Math.max(1.2, num(cad.loopWall, 2.0));
+    const loopDepth = Math.max(2.0, num(cad.loopDepth, 4.0));
+    const loopCount = Math.min(4, Math.max(0, Math.round(num(cad.loopCount, 2))));
+
+    const slotInnerY = labelY + paperClear;
+    const slotInnerX = labelX + paperClear * 0.5;
+    const bodyX = slotInnerX + frameW;
+    const frameOuterY = slotInnerY + frameW * 2;
+    const earExtY = loopCount > 0 ? loopDepth : 0;
+
+    const loopsNeg = Math.ceil(loopCount / 2);
+    const loopsPos = Math.floor(loopCount / 2);
+    const earW = loopOpenW + loopWall * 2;
+    const sideSpanX = bodyX - frameW;
+    const loopFits = loopCount === 0 || (Math.max(loopsNeg, loopsPos) * earW <= sideSpanX + 0.00001);
+
+    return {
+      labelX, labelY, paperClear, frameW, lipW, bottomH, slotH, topH, totalH,
+      velcroW, velcroClear, loopOpenW, loopWall, loopDepth, loopCount,
+      loopsNeg, loopsPos, earW, sideSpanX, loopFits,
+      slotInnerX, slotInnerY, bodyX, frameOuterY, earExtY,
+      outerX: bodyX, outerY: frameOuterY + earExtY * ((loopsNeg>0?1:0)+(loopsPos>0?1:0)),
+      z0: 0, z1: bottomH, z2: bottomH + slotH, z3: totalH
     };
+  }
 
-    showStatus('Skriver ut på CLK017...', '');
-    // Start utskrift (standard energinivå & hastighet for 58mm mini-printer)
-    await send(makePacket(0xA4, new Uint8Array([0x33])));
-    await send(makePacket(0xBE, new Uint8Array([0x01])));
+  function uniqSorted(arr) {
+    const r = arr.map(v => Number(v.toFixed(4))).sort((a, b) => a - b);
+    const out = [];
+    for (const v of r) if (!out.length || Math.abs(v - out[out.length - 1]) > 0.0005) out.push(v);
+    return out;
+  }
 
-    for (let y = 0; y < H; y++) {
-      const row = new Uint8Array(48); // 384 / 8
-      for (let bx = 0; bx < 48; bx++) {
-        let byteVal = 0;
-        for (let bit = 0; bit < 8; bit++) {
-          const x = bx * 8 + bit;
-          const i = (y * W + x) * 4;
-          const lum = 0.299 * imgData[i] + 0.587 * imgData[i+1] + 0.114 * imgData[i+2];
-          if (lum < 150) byteVal |= (1 << bit); // LSB-first for CLK017/Cat printer
+  function generateHolderMesh(cad) {
+    const g = computeHolderGeom(cad);
+    const { frameW, lipW, slotInnerY, bodyX, frameOuterY, z0, z1, z2, z3, earExtY, loopsNeg, loopsPos, earW, loopWall } = g;
+    const yA = frameW, yB = frameW + lipW, yC = frameW + slotInnerY - lipW, yD = frameW + slotInnerY;
+
+    const boxes = [
+      [0, frameW, 0, frameOuterY, z0, z3],
+      [frameW, bodyX, 0, yA, z0, z3],
+      [frameW, bodyX, yD, frameOuterY, z0, z3],
+      [frameW, bodyX, yA, yB, z0, z1],
+      [frameW, bodyX, yC, yD, z0, z1],
+      [frameW, frameW + lipW, yB, yC, z0, z1],
+      [frameW, bodyX, yA, yB, z2, z3],
+      [frameW, bodyX, yC, yD, z2, z3]
+    ];
+
+    const overlap = Math.min(frameW, loopWall, 1.5);
+    const addSideLoops = (count, isPos) => {
+      if (count <= 0) return;
+      const step = (bodyX - frameW) / count;
+      for (let i = 0; i < count; i++) {
+        const cx = frameW + step * (i + 0.5);
+        const ex0 = cx - earW / 2, ex1 = cx + earW / 2;
+        const ox0 = ex0 + loopWall, ox1 = ex1 - loopWall;
+        if (isPos) {
+          boxes.push([ex0, ox0, frameOuterY - overlap, frameOuterY + earExtY, z0, z3]);
+          boxes.push([ox1, ex1, frameOuterY - overlap, frameOuterY + earExtY, z0, z3]);
+          boxes.push([ox0, ox1, frameOuterY + earExtY - loopWall, frameOuterY + earExtY, z0, z3]);
+        } else {
+          boxes.push([ex0, ox0, -earExtY, overlap, z0, z3]);
+          boxes.push([ox1, ex1, -earExtY, overlap, z0, z3]);
+          boxes.push([ox0, ox1, -earExtY, -earExtY + loopWall, z0, z3]);
         }
-        row[bx] = byteVal;
       }
-      await send(makePacket(0xA2, row));
+    };
+    addSideLoops(loopsNeg, false);
+    addSideLoops(loopsPos, true);
+
+    const shifted = boxes.map(([x0,x1,y0,y1,za,zb]) => [x0, x1, y0 + earExtY, y1 + earExtY, za, zb]);
+    const xs = uniqSorted(shifted.flatMap(b => [b[0], b[1]]));
+    const ys = uniqSorted(shifted.flatMap(b => [b[2], b[3]]));
+    const zs = uniqSorted(shifted.flatMap(b => [b[4], b[5]]));
+    const nx = xs.length - 1, ny = ys.length - 1, nz = zs.length - 1;
+
+    const solid = new Uint8Array(nx * ny * nz);
+    const idx3 = (i, j, k) => (k * ny + j) * nx + i;
+    for (let k = 0; k < nz; k++) {
+      const cz = (zs[k] + zs[k + 1]) / 2;
+      for (let j = 0; j < ny; j++) {
+        const cy = (ys[j] + ys[j + 1]) / 2;
+        for (let i = 0; i < nx; i++) {
+          const cx = (xs[i] + xs[i + 1]) / 2;
+          for (let b = 0; b < shifted.length; b++) {
+            const bx = shifted[b];
+            if (cx >= bx[0] && cx <= bx[1] && cy >= bx[2] && cy <= bx[3] && cz >= bx[4] && cz <= bx[5]) { solid[idx3(i, j, k)] = 1; break; }
+          }
+        }
+      }
     }
 
-    // Mat ut litt papir på slutten
-    await send(makePacket(0xA1, new Uint8Array([0x40, 0x00])));
-    showStatus('Ferdig! Etiketten er sendt til CLK017.', 'ok');
-  } catch (err) {
-    showStatus('Bluetooth-feil: ' + (err.message || err), 'err');
-  }
-}
+    const isSolid = (i, j, k) => (i >= 0 && i < nx && j >= 0 && j < ny && k >= 0 && k < nz) ? solid[idx3(i, j, k)] === 1 : false;
+    const vMap = new Map(), vertices = [], indices = [];
+    const getV = (x, y, z) => {
+      const k = `${x},${y},${z}`;
+      if (!vMap.has(k)) { vMap.set(k, vertices.length); vertices.push([x, y, z]); }
+      return vMap.get(k);
+    };
+    const emitQuad = (p0, p1, p2, p3) => {
+      const i0 = getV(...p0), i1 = getV(...p1), i2 = getV(...p2), i3 = getV(...p3);
+      indices.push([i0, i1, i2], [i0, i2, i3]);
+    };
 
-// ================= 3MF GENERATOR (OFFLINE ZIP + XML) =================
-function addBox(verts, tris, x0, y0, z0, x1, y1, z1) {
-  const b = verts.length;
-  verts.push(
-    [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
-    [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]
-  );
-  const f = [
-    [0,2,1],[0,3,2], // bottom
-    [4,5,6],[4,6,7], // top
-    [0,1,5],[0,5,4], // front
-    [2,3,7],[2,7,6], // back
-    [0,4,7],[0,7,3], // left
-    [1,2,6],[1,6,5]  // right
-  ];
-  f.forEach(t => tris.push([b+t[0], b+t[1], b+t[2]]));
-}
+    let volumeMm3 = 0;
+    for (let k = 0; k < nz; k++) {
+      const zA = zs[k], zB = zs[k + 1], dz = zB - zA;
+      for (let j = 0; j < ny; j++) {
+        const yA = ys[j], yB = ys[j + 1], dy = yB - yA;
+        for (let i = 0; i < nx; i++) {
+          if (!isSolid(i, j, k)) continue;
+          const xA = xs[i], xB = xs[i + 1];
+          volumeMm3 += (xB - xA) * dy * dz;
+          if (!isSolid(i - 1, j, k)) emitQuad([xA,yA,zA],[xA,yA,zB],[xA,yB,zB],[xA,yB,zA]);
+          if (!isSolid(i + 1, j, k)) emitQuad([xB,yA,zA],[xB,yB,zA],[xB,yB,zB],[xB,yA,zB]);
+          if (!isSolid(i, j - 1, k)) emitQuad([xA,yA,zA],[xB,yA,zA],[xB,yA,zB],[xA,yA,zB]);
+          if (!isSolid(i, j + 1, k)) emitQuad([xA,yB,zA],[xA,yB,zB],[xB,yB,zB],[xB,yB,zA]);
+          if (!isSolid(i, j, k - 1)) emitQuad([xA,yA,zA],[xA,yB,zA],[xB,yB,zA],[xB,yA,zA]);
+          if (!isSolid(i, j, k + 1)) emitQuad([xA,yA,zB],[xB,yA,zB],[xB,yB,zB],[xA,yB,zB]);
+        }
+      }
+    }
 
-function build3MFBlob() {
-  const m = getMetrics();
-  const W = m.outerW, H = m.outerH;
-  const hw = W / 2, hh = H / 2;
-  const verts = [], tris = [];
-
-  // Flat åpen ramme (~1.8mm: 0.8mm bunn + 0.4mm spor + 0.6mm leppe)
-  const bZ = 0.8, sZ = 1.2, tZ = 1.8;
-  const rim = 3.0;
-
-  // Bunnramme (åpen i midten for å spare filament)
-  addBox(verts, tris, -hw, -hh, 0, hw, -hh + rim, bZ);
-  addBox(verts, tris, -hw, hh - rim, 0, hw, hh, bZ);
-  addBox(verts, tris, -hw, -hh + rim, 0, -hw + rim, hh - rim, bZ);
-  addBox(verts, tris, hw - rim, -hh + rim, 0, hw, hh - rim, bZ);
-  // Tynn midtribbe i X-retning
-  addBox(verts, tris, -hw + rim, -1.0, 0, hw - rim, 1.0, bZ);
-
-  // Sidevegger + bunnvegg (med åpen spalte på toppen i X-retning)
-  addBox(verts, tris, -hw, -hh, bZ, -hw + 2.0, hh, tZ);
-  addBox(verts, tris, hw - 2.0, -hh, bZ, hw, hh, tZ);
-  addBox(verts, tris, -hw + 2.0, -hh, bZ, hw - 2.0, -hh + 2.0, tZ);
-
-  // Toppleppe foran (holder papiret nede etter innskyv)
-  addBox(verts, tris, -hw, -hh, sZ, hw, -hh + rim, tZ);
-  addBox(verts, tris, -hw, -hh + rim, sZ, -hw + rim, hh, tZ);
-  addBox(verts, tris, hw - rim, -hh + rim, sZ, hw, hh, tZ);
-  // Smal låseleppe på toppen med innvendig trappelomme
-  addBox(verts, tris, -hw + rim, hh - 2.0, sZ, hw - rim, hh, tZ);
-
-  // Vertikale borrelås-hemper (Y-retning) på undersiden (z < 0 -> løft hele modellen etterpå)
-  const slotHalf = Math.min(hw - 4, m.slotW / 2);
-  const loopT = 1.4, loopH = 2.6;
-  // Venstre og høyre stolpe langs Y
-  addBox(verts, tris, -slotHalf - loopT, -hh + 4, -loopH, -slotHalf, hh - 4, 0);
-  addBox(verts, tris, slotHalf, -hh + 4, -loopH, slotHalf + loopT, hh - 4, 0);
-  // To smale broer som holder borrelåsen flatt langs Y-aksen
-  const bridgeY = Math.min(6, hh - 5);
-  addBox(verts, tris, -slotHalf - loopT, -bridgeY - 2, -loopH, slotHalf + loopT, -bridgeY, -loopH + 1.0);
-  addBox(verts, tris, -slotHalf - loopT, bridgeY, -loopH, slotHalf + loopT, bridgeY + 2, -loopH + 1.0);
-
-  // Løft Z slik at nederste punkt ligger på Z=0
-  const zShift = loopH;
-  const vXml = verts.map(v => `<vertex x="${v[0].toFixed(3)}" y="${v[1].toFixed(3)}" z="${(v[2]+zShift).toFixed(3)}"/>`).join('');
-  const tXml = tris.map(t => `<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join('');
-
-  const contentTypes = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
-  const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
-  const modelXml = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model"><mesh><vertices>${vXml}</vertices><triangles>${tXml}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`;
-
-  return createSimpleZip([
-    { name: '[Content_Types].xml', data: strToU8(contentTypes) },
-    { name: '_rels/.rels', data: strToU8(rels) },
-    { name: '3D/3dmodel.model', data: strToU8(modelXml) }
-  ]);
-}
-
-function strToU8(str) { return new TextEncoder().encode(str); }
-function crc32(buf) {
-  let c = -1;
-  for (let i = 0; i < buf.length; i++) {
-    c ^= buf[i];
-    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
-  }
-  return (c ^ -1) >>> 0;
-}
-
-function createSimpleZip(files) {
-  const parts = [], central = [];
-  let offset = 0;
-  for (const f of files) {
-    const nameB = strToU8(f.name);
-    const data = f.data;
-    const crc = crc32(data);
-    const lh = new Uint8Array(30 + nameB.length);
-    const dv = new DataView(lh.buffer);
-    dv.setUint32(0, 0x04034b50, true);
-    dv.setUint16(4, 20, true);
-    dv.setUint32(14, crc, true);
-    dv.setUint32(18, data.length, true);
-    dv.setUint32(22, data.length, true);
-    dv.setUint16(26, nameB.length, true);
-    lh.set(nameB, 30);
-    parts.push(lh, data);
-
-    const ch = new Uint8Array(46 + nameB.length);
-    const cdv = new DataView(ch.buffer);
-    cdv.setUint32(0, 0x02014b50, true);
-    cdv.setUint16(4, 20, true);
-    cdv.setUint16(6, 20, true);
-    cdv.setUint32(16, crc, true);
-    cdv.setUint32(20, data.length, true);
-    cdv.setUint32(24, data.length, true);
-    cdv.setUint16(28, nameB.length, true);
-    cdv.setUint32(42, offset, true);
-    ch.set(nameB, 46);
-    central.push(ch);
-
-    offset += lh.length + data.length;
-  }
-  const cSize = central.reduce((s, a) => s + a.length, 0);
-  const eocd = new Uint8Array(22);
-  const edv = new DataView(eocd.buffer);
-  edv.setUint32(0, 0x06054b50, true);
-  edv.setUint16(8, files.length, true);
-  edv.setUint16(10, files.length, true);
-  edv.setUint32(12, cSize, true);
-  edv.setUint32(16, offset, true);
-  return new Blob([...parts, ...central, eocd], { type: 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml' });
-}
-
-function getSafeName() {
-  return (document.getElementById('templateName').value || 'kabelkort').replace(/[^a-zA-Z0-9_-]/g, '_');
-}
-
-function download3MF() {
-  const blob = build3MFBlob();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = getSafeName() + '.3mf';
-  a.click();
-  showStatus('.3mf-fil lastet ned!', 'ok');
-}
-
-async function share3MF() {
-  const blob = build3MFBlob();
-  const fileName = getSafeName() + '.3mf';
-  const file = new File([blob], fileName, { type: 'application/octet-stream' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({
-        files: [file],
-        title: fileName,
-        text: '3D-modell til Kabelkort'
+    const edgeCount = new Map(), edgeDirection=new Map(); let signedVolume=0;
+    const vertTris = Array.from({ length: vertices.length }, () => []);
+    let degenerate = 0;
+    indices.forEach((tri, tIdx) => {
+      const [a, b, c] = tri;
+      const A=vertices[a], B=vertices[b], C=vertices[c];
+      const u=B.map((v,i)=>v-A[i]), v=C.map((v,i)=>v-A[i]);
+      const cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      if (Math.hypot(...cross)<1e-10) degenerate++;
+      signedVolume+=(A[0]*(B[1]*C[2]-B[2]*C[1])+A[1]*(B[2]*C[0]-B[0]*C[2])+A[2]*(B[0]*C[1]-B[1]*C[0]))/6;
+      vertTris[a].push(tIdx); vertTris[b].push(tIdx); vertTris[c].push(tIdx);
+      [[a, b], [b, c], [c, a]].forEach(([u, v]) => {
+        const key = u < v ? `${u}_${v}` : `${v}_${u}`;
+        edgeCount.set(key, (edgeCount.get(key) || 0) + 1); edgeDirection.set(key,(edgeDirection.get(key)||0)+(u<v?1:-1));
       });
-      showStatus('Delt!', 'ok');
-    } catch (e) {
-      if (e.name !== 'AbortError') showStatus('Kunne ikke dele: ' + e.message, 'err');
+    });
+    let nonManifoldEdges = 0;
+    edgeCount.forEach(cnt => { if (cnt !== 2) nonManifoldEdges++; });
+
+    let nonManifoldVertices = 0;
+    for (let v = 0; v < vertices.length; v++) {
+      const tris = vertTris[v];
+      if (!tris.length) continue;
+      const visited = new Set([tris[0]]);
+      const q = [tris[0]];
+      while (q.length) {
+        const cur = q.pop();
+        const ct = indices[cur];
+        for (const nxt of tris) {
+          if (visited.has(nxt)) continue;
+          const nt = indices[nxt];
+          let shared = 0;
+          if (nt.includes(ct[0])) shared++;
+          if (nt.includes(ct[1])) shared++;
+          if (nt.includes(ct[2])) shared++;
+          if (shared >= 2) { visited.add(nxt); q.push(nxt); }
+        }
+      }
+      if (visited.size !== tris.length) nonManifoldVertices++;
     }
-  } else {
-    download3MF();
-    showStatus('Direktedeling støttes ikke her – lastet ned .3mf i stedet.', '');
-  }
-}
 
-// ================= MALER (LOKAL LAGRING + JSON) =================
-function loadTemplates() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
-}
-function saveTemplates(arr) { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
-
-function saveTemplate() {
-  const name = document.getElementById('templateName').value.trim() || ('Mal ' + (loadTemplates().length + 1));
-  const arr = loadTemplates();
-  const item = {
-    name,
-    icon: state.icon,
-    lines: JSON.parse(JSON.stringify(state.lines)),
-    labelWidthMm: Number(document.getElementById('labelWidthMm').value) || 48,
-    velcroWidthMm: Number(document.getElementById('velcroWidthMm').value) || 9
-  };
-  const idx = arr.findIndex(x => x.name === name);
-  if (idx >= 0) arr[idx] = item; else arr.push(item);
-  saveTemplates(arr);
-  showStatus('Malen "' + name + '" er lagret!', 'ok');
-  renderTemplateList();
-}
-
-function renderTemplateList() {
-  const list = document.getElementById('templateList');
-  const arr = loadTemplates();
-  if (!arr.length) {
-    list.innerHTML = '<p style="font-size:0.85rem;color:var(--muted);">Ingen lagrede maler ennå.</p>';
-    return;
-  }
-  list.innerHTML = '';
-  arr.forEach((t, idx) => {
-    const div = document.createElement('div');
-    div.className = 'template-item';
-    div.innerHTML = `<div class="template-info"><strong>${t.name}</strong><small>${t.lines.length} linjer · Borrelås ${t.velcroWidthMm || 9} mm</small></div>`;
-    const acts = document.createElement('div');
-    acts.className = 'template-actions';
-    const bLoad = document.createElement('button');
-    bLoad.className = 'btn btn-primary small-btn';
-    bLoad.textContent = 'Åpne';
-    bLoad.onclick = () => {
-      document.getElementById('templateName').value = t.name;
-      state.icon = t.icon || 'none';
-      state.lines = JSON.parse(JSON.stringify(t.lines || []));
-      document.getElementById('labelWidthMm').value = t.labelWidthMm || 48;
-      document.getElementById('velcroWidthMm').value = t.velcroWidthMm || 9;
-      renderIconGrid(); renderLines(); renderAll();
-      document.querySelector('.tab-btn').click();
-      showStatus('Åpnet "' + t.name + '"', 'ok');
+    return {
+      geom: g, vertices, indices, volumeMm3,
+      weightG: (volumeMm3 / 1000) * num(cad.density, 1.24),
+      boxes: shifted, nonManifoldEdges, nonManifoldVertices, degenerate, signedVolume, orientationErrors:[...edgeDirection.values()].filter(v=>v!==0).length
     };
-    const bDel = document.createElement('button');
-    bDel.className = 'btn btn-danger small-btn';
-    bDel.textContent = 'Slett';
-    bDel.onclick = () => {
-      arr.splice(idx, 1); saveTemplates(arr); renderTemplateList();
+  }
+
+  function validateHolder(meshObj) {
+    const g = meshObj.geom, errors = [], warnings = [], nozzle = num(state.plate.nozzle, 0.4);
+    if (g.loopCount && g.loopDepth-g.loopWall < Math.max(1,nozzle*2)) errors.push('Hempeåpningen i Y må være minst '+Math.max(1,nozzle*2).toFixed(1)+' mm. Øk hempedybden eller reduser veggtykkelsen.');
+    if (g.lipW*2 >= g.slotInnerY || g.lipW >= g.slotInnerX) errors.push('Toppleppene må ikke lukke papiråpningen.');
+    if (!g.loopFits) errors.push(`Borrelåshempen (${g.loopOpenW.toFixed(1)} mm åpning) får ikke plass uten krymping.`);
+    if (meshObj.indices.length === 0) errors.push('Ugyldig geometri (0 trekanter).');
+    if (meshObj.orientationErrors || meshObj.signedVolume<=0 || Math.abs(meshObj.signedVolume-meshObj.volumeMm3)>0.001) errors.push('Feil i flateorientering eller volum.');
+    if (meshObj.degenerate > 0) errors.push(`${meshObj.degenerate} degenererte trekanter funnet.`);
+    if (meshObj.nonManifoldEdges > 0) errors.push(`Topologifeil: ${meshObj.nonManifoldEdges} ikke-manifold kanter.`);
+    if (meshObj.nonManifoldVertices > 0) errors.push(`Topologifeil: ${meshObj.nonManifoldVertices} ikke-manifold hjørnepunkter.`);
+    if ((g.outerX > state.plate.bedX || g.outerY > state.plate.bedY) && (g.outerY > state.plate.bedX || g.outerX > state.plate.bedY)) errors.push(`Holderen er større enn byggeplaten.`);
+    if (g.frameW < nozzle * 2.5) warnings.push(`Tynn rammebredde (${g.frameW} mm) for ${nozzle} mm dyse.`);
+    if (g.loopWall < nozzle * 2.5) warnings.push(`Tynn hempevegg (${g.loopWall} mm) for ${nozzle} mm dyse.`);
+    if (g.slotH < 0.25) warnings.push(`Papirsporet (${g.slotH} mm) er veldig trangt.`);
+    return { errors, warnings };
+  }
+
+  function buildPlateJobList() {
+    const mode = state.plate.mode, items = [];
+    if (mode === 'single') items.push({ name: 'Kabelkort', cad: safeClone(state.cad), qty: 1 });
+    else if (mode === 'multi_same') items.push({ name: 'Kabelkort', cad: safeClone(state.cad), qty: Math.max(1, num(state.plate.qty, 1)) });
+    else {
+      state.templates.forEach(t => {
+        if (t.prod3mf && num(t.prodQtyHolder, 0) > 0) {
+          const widthPx = designWidth(t.design);
+          const m = measureLabel(t.design, widthPx);
+          const c = t.cad ? safeClone(t.cad) : safeClone(state.cad);
+          if (c.autoSize) { c.labelX = Number(m.heightMm.toFixed(1)); c.labelY = Number(m.widthMm.toFixed(1)); }
+          items.push({ name: t.name, cad: c, qty: num(t.prodQtyHolder, 1) });
+        }
+      });
+    }
+    return items;
+  }
+
+  function packPlates(jobItems) {
+    const bedX = num(state.plate.bedX, 256), bedY = num(state.plate.bedY, 256);
+    const gap = Math.max(0, num(state.plate.gap, 5)), margin = Math.max(0, num(state.plate.margin, 5)), brim = Math.max(0, num(state.plate.brim, 0));
+    const effGap = gap + brim * 2, usableX = bedX - margin * 2 - brim * 2, usableY = bedY - margin * 2 - brim * 2;
+    const instances = [], errors=[];
+    jobItems.forEach((it, meshIdx) => {
+      const mesh = generateHolderMesh(it.cad);
+      const check=validateHolder(mesh); if(check.errors.length){errors.push(it.name+": "+check.errors.join(" "));return;}
+      for (let k = 0; k < Math.min(200,Math.max(0,Math.round(it.qty))); k++) instances.push({ meshIdx, name: it.name, w: mesh.geom.outerX, h: mesh.geom.outerY, mesh });
+    });
+    instances.sort((a, b) => (b.w * b.h) - (a.w * a.h));
+    const plates = [], unplaced = [], remaining = instances.slice();
+    while (remaining.length > 0 && plates.length < 25) {
+      const placed = []; let curX = 0, curY = 0, rowH = 0;
+      for (let i = 0; i < remaining.length;) {
+        const inst = remaining[i]; let useW = inst.w, useH = inst.h, rot = 0;
+        if (curX > 0 && curX + useW > usableX && curX + useH <= usableX && curY + useW <= usableY) { useW = inst.h; useH = inst.w; rot = 90; }
+        if (useW > usableX || useH > usableY) {
+          if (inst.h <= usableX && inst.w <= usableY) { useW = inst.h; useH = inst.w; rot = 90; }
+          else { unplaced.push(inst); remaining.splice(i, 1); continue; }
+        }
+        if (curX > 0 && curX + useW > usableX) { curX = 0; curY += rowH + effGap; rowH = 0; }
+        if (curY + useH <= usableY) { placed.push({ ...inst, x: curX, y: curY, useW, useH, rot }); curX += useW + effGap; rowH = Math.max(rowH, useH); remaining.splice(i, 1); }
+        else i++;
+      }
+      if (!placed.length) { break; }
+      let maxX = 0, maxY = 0;
+      placed.forEach(p => { maxX = Math.max(maxX, p.x + p.useW); maxY = Math.max(maxY, p.y + p.useH); });
+      const ox = (bedX - maxX) / 2, oy = (bedY - maxY) / 2;
+      placed.forEach(p => { p.x += ox; p.y += oy; });
+      plates.push(placed);
+    }
+    unplaced.push(...remaining);
+    return { plates, unplaced, errors };
+  }
+
+  function renderCadAll() {
+    const mesh = generateHolderMesh(state.cad), g = mesh.geom;
+    $('cadSummary').textContent = `Utvendig: ${g.outerX.toFixed(1)} × ${g.outerY.toFixed(1)} × ${g.totalH.toFixed(1)} mm | Etikett: ${g.labelX.toFixed(1)} × ${g.labelY.toFixed(1)} mm | Borrelåsåpning: ${g.loopOpenW.toFixed(1)} mm (${g.loopCount} hemper) | Volum: ${(mesh.volumeMm3 / 1000).toFixed(2)} cm³ (~${mesh.weightG.toFixed(1)} g)`;
+    const { errors, warnings } = validateHolder(mesh), valEl = $('cadValidation');
+    const canExport = errors.length === 0;
+    ['btnDownload3mf', 'btnShare3mf', 'btnShareZip', 'btnDownloadZip', 'btnDownloadStl'].forEach(id => { $(id).disabled = !canExport; });
+    if (errors.length) { valEl.className = 'status err'; valEl.textContent = 'Feil (eksport blokkert):\n• ' + errors.join('\n• '); }
+    else if (warnings.length) { valEl.className = 'status warn'; valEl.textContent = `OK manifold (${mesh.indices.length} trekanter, 0 kant-/hjørnefeil), men merk:\n• ` + warnings.join('\n• '); }
+    else { valEl.className = 'status ok'; valEl.textContent = `OK: Manifold mesh (${mesh.indices.length} trekanter, 0 kant-/hjørnefeil), Z = 0.`; }
+
+    const pack = packPlates(buildPlateJobList()), sel = $('plateSelect'); sel.innerHTML = '';
+    const jobErrors=[...pack.errors]; if(pack.unplaced.length) jobErrors.push(pack.unplaced.length+' modeller får ikke plass.'); if(!pack.plates.length) jobErrors.push('Ingen modeller på byggeplaten.');
+    ['btnDownload3mf','btnShare3mf','btnShareZip','btnDownloadZip'].forEach(id=>$(id).disabled=jobErrors.length>0);
+    if(jobErrors.length){valEl.className='status err';valEl.textContent+='\nProduksjonsliste (eksport blokkert):\n'+jobErrors.join('\n');}
+    pack.plates.forEach((_, idx) => { const opt = document.createElement('option'); opt.value = idx; opt.textContent = `Plate ${idx + 1} (${pack.plates[idx].length} stk)`; sel.appendChild(opt); });
+    if (state.plate.selectedPlateIdx >= pack.plates.length) state.plate.selectedPlateIdx = 0;
+    sel.value = state.plate.selectedPlateIdx;
+    const curPlate = pack.plates[state.plate.selectedPlateIdx] || [];
+    const pct = ((curPlate.reduce((s, p) => s + p.useW * p.useH, 0) / (state.plate.bedX * state.plate.bedY)) * 100).toFixed(1);
+    $('plateStats').textContent = `Antall plater: ${pack.plates.length} | På valgt plate: ${curPlate.length} stk | Utnyttet areal: ${pct}%` + (pack.unplaced.length ? ` | Får ikke plass: ${pack.unplaced.length}` : '');
+
+    const canvas = $('cadCanvas');
+    if (cadViewMode === '2d') drawCad2D(canvas, mesh);
+    else if (cadViewMode === '3d') drawCad3D(canvas, mesh);
+    else drawPlate2D(canvas, curPlate);
+  }
+
+  function drawCad2D(canvas, mesh) {
+    const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height, g = mesh.geom;
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = state.theme === 'dark' ? '#141820' : '#ffffff'; ctx.fillRect(0, 0, W, H);
+    const scale = Math.min((W * 0.52) / g.outerX, (H * 0.65) / g.outerY), ox = 40, oy = (H - g.outerY * scale) / 2;
+    mesh.boxes.forEach(([x0,x1,y0,y1]) => {
+      ctx.fillStyle = 'rgba(37,99,235,0.22)'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.5;
+      ctx.fillRect(ox + x0 * scale, oy + y0 * scale, (x1 - x0) * scale, (y1 - y0) * scale);
+      ctx.strokeRect(ox + x0 * scale, oy + y0 * scale, (x1 - x0) * scale, (y1 - y0) * scale);
+    });
+    ctx.save(); ctx.strokeStyle = '#059669'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
+    ctx.strokeRect(ox + g.frameW * scale, oy + (g.earExtY + g.frameW) * scale, g.labelX * scale, g.labelY * scale); ctx.restore();
+    ctx.fillStyle = state.theme === 'dark' ? '#f3f4f6' : '#111827'; ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(`Ovenfra: ${g.outerX.toFixed(1)} × ${g.outerY.toFixed(1)} mm`, ox, 26);
+    ctx.fillStyle = '#059669'; ctx.font = '12px sans-serif';
+    ctx.fillText(`Innskyv ← fra høyre (+X)  |  Etikett: ${g.labelX.toFixed(1)} × ${g.labelY.toFixed(1)} mm`, ox, H - 14);
+    const sx = W * 0.66, sw = W * 0.28, sy = H * 0.55, zScale = 28;
+    ctx.fillStyle = state.theme === 'dark' ? '#f3f4f6' : '#111827'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('Tverrsnitt (Z-lag)', sx, 26);
+    ctx.fillStyle = '#3b82f6'; ctx.fillRect(sx, sy, sw, -g.bottomH * zScale);
+    ctx.fillStyle = '#f59e0b'; ctx.fillRect(sx + 10, sy - g.bottomH * zScale, sw - 20, -g.slotH * zScale);
+    ctx.fillStyle = '#1d4ed8'; ctx.fillRect(sx, sy - g.bottomH * zScale, 12, -g.slotH * zScale); ctx.fillRect(sx + sw - 12, sy - g.bottomH * zScale, 12, -g.slotH * zScale);
+    ctx.fillStyle = '#2563eb'; ctx.fillRect(sx, sy - (g.bottomH + g.slotH) * zScale, 36, -g.topH * zScale); ctx.fillRect(sx + sw - 36, sy - (g.bottomH + g.slotH) * zScale, 36, -g.topH * zScale);
+    ctx.fillStyle = state.theme === 'dark' ? '#e5e7eb' : '#1f2937'; ctx.font = '12px monospace';
+    ctx.fillText(`Total: ${g.totalH.toFixed(1)} mm`, sx, sy + 24);
+    ctx.fillText(`Bunn:  ${g.bottomH.toFixed(1)} mm`, sx, sy + 42);
+    ctx.fillText(`Spor:  ${g.slotH.toFixed(1)} mm`, sx, sy + 60);
+    ctx.fillText(`Leppe: ${g.topH.toFixed(1)} mm`, sx, sy + 78);
+  }
+
+  function drawCad3D(canvas, mesh) {
+    const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height, g = mesh.geom;
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = state.theme === 'dark' ? '#141820' : '#f8fafc'; ctx.fillRect(0, 0, W, H);
+    const cx = g.outerX / 2, cy = g.outerY / 2, cz = g.totalH / 2;
+    const cosY = Math.cos(cam.yaw), sinY = Math.sin(cam.yaw), cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
+    const scale = Math.min(W, H) * 0.011 * cam.zoom * (55 / Math.max(g.outerX, g.outerY));
+    const proj = p => {
+      const x = p[0] - cx, y = p[1] - cy, z = p[2] - cz;
+      const rx = x * cosY - y * sinY, ry = x * sinY + y * cosY;
+      return [W / 2 + rx * scale, H / 2 - (ry * sinP + z * cosP) * scale, ry * cosP - z * sinP];
     };
-    acts.append(bLoad, bDel);
-    div.appendChild(acts);
-    list.appendChild(div);
-  });
-}
+    const faces = mesh.indices.map(idx => {
+      const a = mesh.vertices[idx[0]], b = mesh.vertices[idx[1]], c = mesh.vertices[idx[2]];
+      const pa = proj(a), pb = proj(b), pc = proj(c);
+      const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2], vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      const shade = Math.max(0.25, Math.min(1, 0.55 + (nx/len)*0.25 + (ny/len)*0.15 + (nz/len)*0.45));
+      return { pa, pb, pc, d: (pa[2] + pb[2] + pc[2]) / 3, shade };
+    }).sort((a, b) => b.d - a.d);
+    faces.forEach(f => {
+      ctx.fillStyle = `rgb(${Math.round(37*f.shade)},${Math.round(99*f.shade)},${Math.round(235*f.shade)})`;
+      ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.moveTo(f.pa[0], f.pa[1]); ctx.lineTo(f.pb[0], f.pb[1]); ctx.lineTo(f.pc[0], f.pc[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+    });
+    ctx.fillStyle = state.theme === 'dark' ? '#9ca3af' : '#4b5563'; ctx.font = '12px sans-serif';
+    ctx.fillText('Dra for å rotere • Klyp / ＋－ for zoom', 12, H - 12);
+  }
 
-function exportTemplatesJSON() {
-  const blob = new Blob([JSON.stringify(loadTemplates(), null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'kabelkort-maler.json';
-  a.click();
-}
+  function drawPlate2D(canvas, placed) {
+    const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = state.theme === 'dark' ? '#141820' : '#f1f5f9'; ctx.fillRect(0, 0, W, H);
+    const bedX = num(state.plate.bedX, 256), bedY = num(state.plate.bedY, 256);
+    const scale = Math.min((W - 40) / bedX, (H - 40) / bedY), ox = (W - bedX * scale) / 2, oy = (H - bedY * scale) / 2;
+    ctx.fillStyle = state.theme === 'dark' ? '#1f2937' : '#ffffff'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+    ctx.fillRect(ox, oy, bedX * scale, bedY * scale); ctx.strokeRect(ox, oy, bedX * scale, bedY * scale);
+    placed.forEach((p, idx) => {
+      ctx.fillStyle = idx % 2 === 0 ? 'rgba(37,99,235,0.28)' : 'rgba(16,185,129,0.28)';
+      ctx.strokeStyle = idx % 2 === 0 ? '#2563eb' : '#059669'; ctx.lineWidth = 1.5;
+      ctx.fillRect(ox + p.x * scale, oy + p.y * scale, p.useW * scale, p.useH * scale);
+      ctx.strokeRect(ox + p.x * scale, oy + p.y * scale, p.useW * scale, p.useH * scale);
+      ctx.fillStyle = state.theme === 'dark' ? '#f3f4f6' : '#111827'; ctx.font = '10px sans-serif';
+      ctx.fillText(p.name.slice(0, 10), ox + p.x * scale + 3, oy + p.y * scale + 12);
+    });
+  }
 
-function importTemplatesJSON(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const r = new FileReader();
-  r.onload = () => {
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c >>> 0; }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function createZip(files, asBytes=false) {
+    const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+    files.forEach(f => {
+      const nameBytes = enc.encode(f.name), data = f.data instanceof Uint8Array ? f.data : enc.encode(f.data), crc = crc32(data);
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+      lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nameBytes.length, true);
+      parts.push(new Uint8Array(lh.buffer), nameBytes, data);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+      ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nameBytes.length, true); ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer), nameBytes);
+      offset += 30 + nameBytes.length + data.length;
+    });
+    const cdSize = central.reduce((s, a) => s + a.length, 0), eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true); eocd.setUint16(8, files.length, true); eocd.setUint16(10, files.length, true); eocd.setUint32(12, cdSize, true); eocd.setUint32(16, offset, true);
+    const chunks=[...parts,...central,new Uint8Array(eocd.buffer)];
+    if(asBytes){const result=new Uint8Array(offset+cdSize+22);let p=0;for(const c of chunks){result.set(c,p);p+=c.length;}return result;}
+    return new Blob(chunks,{type:'application/zip'});
+  }
+  const escapeXml = s => String(s || '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+
+  function checkedPack() {
+    const p=packPlates(buildPlateJobList());
+    if(p.errors.length || p.unplaced.length || !p.plates.length) throw new Error(p.errors.join(' / ') || 'Ingen gyldig fullstendig byggeplate.');
+    return p;
+  }
+  function build3mfBlobForPlaced(placed, asBytes=false) {
+    if(!placed.length) throw new Error('Tom byggeplate.');
+    for(const p of placed) {const v=validateHolder(p.mesh); if(v.errors.length) throw new Error(v.errors.join(' / '));}
+    const uniqueMeshes = new Map(), objectsXml = [], buildItemsXml = [];
+    placed.forEach(p => {
+      if (!uniqueMeshes.has(p.meshIdx)) {
+        const objId = uniqueMeshes.size + 1; uniqueMeshes.set(p.meshIdx, objId);
+        const vertsXml = p.mesh.vertices.map(v => `<vertex x="${v[0]}" y="${v[1]}" z="${v[2]}"/>`).join('');
+        const trisXml = p.mesh.indices.map(t => `<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join('');
+        objectsXml.push(`<object id="${objId}" name="${escapeXml(p.name)}" type="model"><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>`);
+      }
+      const objId = uniqueMeshes.get(p.meshIdx);
+      const transform = p.rot === 90 ? `0 1 0 -1 0 0 0 0 1 ${(p.x + p.useW).toFixed(3)} ${p.y.toFixed(3)} 0` : `1 0 0 0 1 0 0 0 1 ${p.x.toFixed(3)} ${p.y.toFixed(3)} 0`;
+      buildItemsXml.push(`<item objectid="${objId}" transform="${transform}"/>`);
+    });
+    const contentTypes = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
+    const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
+    const model = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="no" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>${objectsXml.join('')}</resources><build>${buildItemsXml.join('')}</build></model>`;
+    return createZip([{ name: '[Content_Types].xml', data: contentTypes }, { name: '_rels/.rels', data: rels }, { name: '3D/3dmodel.model', data: model }], asBytes);
+  }
+
+  function buildAllPlatesZip() {
+    const { plates } = checkedPack();
+    const files = [];
+    for (let i = 0; i < plates.length; i++) {
+      const m3 = build3mfBlobForPlaced(plates[i],true);
+      files.push({ name: `kabelkort_plate${i + 1}.3mf`, data: m3 });
+    }
+    return createZip(files);
+  }
+
+  function downloadBlob(blob, filename) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  async function shareOrDownload(blob, filename, mime, title) {
+    const file = new File([blob], filename, { type: mime });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ title, files: [file] }); showStatus('exportStatus', `Delt: ${filename}`, 'ok'); return; }
+      catch (e) { if (e.name === 'AbortError') return; showStatus('exportStatus', `Deling feilet (${e.message}). Laster ned.`, 'warn'); }
+    } else showStatus('exportStatus', `Nettleseren støtter ikke direkte deling av ${filename}. Laster ned.`, 'warn');
+    downloadBlob(blob, filename);
+  }
+
+  function buildStlBlob() {
+    const mesh = generateHolderMesh(state.cad), lines = ['solid kabelkort']; const v=validateHolder(mesh); if(v.errors.length) throw new Error(v.errors.join(' / '));
+    mesh.indices.forEach(([i1, i2, i3]) => {
+      const a = mesh.vertices[i1], b = mesh.vertices[i2], c = mesh.vertices[i3];
+      lines.push('facet normal 0 0 0', '  outer loop', `    vertex ${a[0]} ${a[1]} ${a[2]}`, `    vertex ${b[0]} ${b[1]} ${b[2]}`, `    vertex ${c[0]} ${c[1]} ${c[2]}`, '  endloop', 'endfacet');
+    });
+    lines.push('endsolid kabelkort');
+    return new Blob([lines.join('\n')], { type: 'model/stl' });
+  }
+
+  const BLE_SERVICES = ['0000ae30-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb'];
+  const BLE_CHARS_KNOWN = ['0000ae01-0000-1000-8000-00805f9b34fb', '0000ff02-0000-1000-8000-00805f9b34fb', '0000fec7-0000-1000-8000-00805f9b34fb'];
+  const logBt = msg => { const el = $('btLog'); if (el) el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + el.textContent.slice(0, 2200); };
+  const setBtStatus = (msg, cls = '') => { $('btStatus').textContent = msg; $('btStatus').className = 'status' + (cls ? ' ' + cls : ''); };
+
+  function crc8Cat(data) {
+    let crc = 0; for (let i = 0; i < data.length; i++) { crc ^= data[i]; for (let b = 0; b < 8; b++) crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xFF : (crc << 1) & 0xFF; } return crc;
+  }
+  function catPacket(cmd, payload) {
+    const len = payload.length, out = new Uint8Array(6 + len + 2);
+    out[0] = 0x51; out[1] = 0x78; out[2] = cmd; out[3] = 0x00; out[4] = len & 0xFF; out[5] = (len >> 8) & 0xFF;
+    out.set(payload, 6); out[6 + len] = crc8Cat(payload); out[7 + len] = 0xFF; return out;
+  }
+
+  async function btConnect() {
+    if (!navigator.bluetooth) { setBtStatus('Web Bluetooth er ikke tilgjengelig (bruk Google Chrome).', 'err'); return false; }
+    if(btConnecting) return false; if(btWriteChar && btDevice?.gatt?.connected) return true; btConnecting=true; btWriteChar=null;
     try {
-      const imp = JSON.parse(r.result);
-      if (!Array.isArray(imp)) throw new Error('Ugyldig fil');
-      saveTemplates(imp);
-      renderTemplateList();
-      showStatus('Importerte ' + imp.length + ' maler!', 'ok');
-    } catch (err) {
-      showStatus('Kunne ikke importere: ' + err.message, 'err');
-    }
-  };
-  r.readAsText(file);
-}
+      setBtStatus('Søker etter CLK017 / X6h-FEDF...');
+      btDevice = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES });
+      btDevice.addEventListener('gattserverdisconnected', () => { btWriteChar = null; setBtStatus('Frakoblet', 'warn'); logBt('Frakoblet.'); });
+      btServer = await btDevice.gatt.connect();
+      let chosenSvc = null;
+      for (const s of await btServer.getPrimaryServices()) {
+        for (const c of await s.getCharacteristics()) {
+          if (BLE_CHARS_KNOWN.includes(c.uuid.toLowerCase()) && (c.properties.writeWithoutResponse || c.properties.write)) { btWriteChar = c; chosenSvc = s.uuid; break; }
+        }
+        if (btWriteChar) break;
+      }
+      if (!btWriteChar) throw new Error('Fant ingen kjent skriver-karakteristikk (ae01 / ff02 / fec7). Avviser ukjente.');
+      logBt(`Tilkoblet: ${btDevice.name || 'ukjent'} | Svc: ${chosenSvc} | Char: ${btWriteChar.uuid}`);
+      setBtStatus(`Tilkoblet: ${btDevice.name || 'CLK017'}`, 'ok');
+      return true;
+    } catch (e) { setBtStatus('Bluetooth-feil: ' + e.message, 'err'); logBt('Feil: ' + e.message); if(btDevice?.gatt?.connected) btDevice.gatt.disconnect(); btWriteChar=null; return false; } finally {btConnecting=false;}
+  }
 
-init();
+  async function btWrite(bytes) {
+    if (!btWriteChar) throw new Error('Ikke tilkoblet skriver.');
+    const chunkSize = Math.min(180, Math.max(20, Math.round(num(state.printer.chunkSize, 20))));
+    const delay = Math.max(4, num(state.printer.delayMs, 18));
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      if (btAbort) throw new Error('Utskrift stoppet av bruker.');
+      const chunk = bytes.slice(i, i + chunkSize);
+      if (btWriteChar.properties.writeWithoutResponse) await btWriteChar.writeValueWithoutResponse(chunk); else if (btWriteChar.properties.write) await btWriteChar.writeValueWithResponse(chunk); else throw new Error('Karakteristikken er ikke skrivbar.');
+      await new Promise(r => setTimeout(r, delay));
+    }
+  }
+
+  function setProgress(pct) {
+    [$('progWrap'), $('progWrapQuick')].forEach(w => { if (w) w.style.display = pct >= 0 ? 'block' : 'none'; });
+    [$('progBar'), $('progBarQuick')].forEach(b => { if (b) b.style.width = `${Math.max(0, Math.min(100, pct))}%`; });
+  }
+
+  async function printCanvas(canvas, copies = 1) {
+    if (btBusy) return false; btBusy = true; btAbort = false;
+    try {
+      if (canvas.width>printerWidth()) throw new Error('Etiketten er bredere enn skrivehodet.');
+      if (!btWriteChar && !(await btConnect())) { btBusy = false; return false; }
+      const w = canvas.width, h = canvas.height, head = printerWidth(), bytesPerRow = head / 8, offset=Math.floor((head-w)/2);
+      if(w>head) throw new Error('Etiketten er bredere enn skrivehodet.');
+      const imgData = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+      const thr = num(state.printer.threshold, 140), lsb = !!state.printer.lsbFirst;
+      const energy = Math.min(65535, Math.max(0, num(state.printer.energy, 35000)));
+      for (let copy = 0; copy < copies; copy++) {
+        if (btAbort) throw new Error('Utskrift stoppet.');
+        showStatus('quickStatus', `Skriver ut ${copy + 1} / ${copies}...`);
+        await btWrite(catPacket(0xAF, new Uint8Array([energy & 0xFF, (energy >> 8) & 0xFF])));
+        if (num(state.printer.feedBefore, 0) > 0) await btWrite(catPacket(0xA1, new Uint8Array([num(state.printer.feedBefore, 0) & 0xFF, 0])));
+        for (let y = 0; y < h; y++) {
+          if (btAbort) throw new Error('Utskrift stoppet.');
+          const row = new Uint8Array(bytesPerRow);
+          for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            if ((imgData[i]*0.299 + imgData[i+1]*0.587 + imgData[i+2]*0.114) < thr) row[(x+offset) >> 3] |= (1 << (lsb ? ((x+offset) % 8) : (7 - ((x+offset) % 8))));
+          }
+          await btWrite(catPacket(0xA2, row));
+          if (y % 8 === 0) setProgress(((copy + y / h) / copies) * 100);
+        }
+        const feed = (copy < copies - 1) ? num(state.printer.feedBetween, 40) : num(state.printer.feedAfter, 60);
+        if (feed > 0) await btWrite(catPacket(0xA1, new Uint8Array([feed & 0xFF, (feed >> 8) & 0xFF])));
+      }
+      if(btAbort) throw new Error('Utskrift stoppet.');
+      setProgress(100); showStatus('quickStatus', 'Data sendt til skriver.', 'ok'); setBtStatus('Data sendt til skriver.', 'ok');
+      return true;
+    } catch (e) { showStatus('quickStatus', 'Feil: ' + e.message, 'err'); setBtStatus('Feil: ' + e.message, 'err'); logBt(e.message); return false; }
+    finally { btBusy = false; setTimeout(() => setProgress(-1), 1500); }
+  }
+
+  function renderIconGrid() {
+    const grid = $('iconGrid'); grid.innerHTML = '';
+    Object.entries(ICONS).forEach(([key, val]) => {
+      const btn = document.createElement('button'); btn.type = 'button';
+      btn.className = 'icon-item' + (state.design.icon === key ? ' active' : '');
+      btn.innerHTML = `<svg viewBox="0 0 24 24">${val.d ? `<path d="${val.d}"/>` : '<line x1="4" y1="20" x2="20" y2="4"/>'}</svg><span>${val.label}</span>`;
+      btn.onclick = () => { pushUndo(); state.design.icon = key; $('iconSelectedName').textContent = val.label; renderIconGrid(); renderLabelCanvas(); saveState(); };
+      grid.appendChild(btn);
+    });
+    $('iconSelectedName').textContent = (ICONS[state.design.icon] || ICONS.none).label;
+  }
+
+  function renderLinesEditor() {
+    const list = $('linesList'); list.innerHTML = '';
+    (state.design.lines || []).forEach((ln, idx) => {
+      const div = document.createElement('div'); div.className = 'line-item';
+      const title = ln.type === 'spacer' ? 'Opphold' : ln.type === 'divider' ? 'Skillelinje' : `Tekstlinje ${idx + 1}`;
+      div.innerHTML = `<div class="line-hdr"><span>${title}</span><div class="row" style="gap:4px;"><button type="button" class="btn sec sm" data-act="up">↑</button><button type="button" class="btn sec sm" data-act="dn">↓</button><button type="button" class="btn sec sm" data-act="dup">⧉</button><button type="button" class="btn red sm" data-act="del">✕</button></div></div>`;
+      div.querySelectorAll('button[data-act]').forEach(b => {
+        b.onclick = () => {
+          pushUndo(); const act = b.dataset.act;
+          if (act === 'up' && idx > 0) [state.design.lines[idx - 1], state.design.lines[idx]] = [state.design.lines[idx], state.design.lines[idx - 1]];
+          else if (act === 'dn' && idx < state.design.lines.length - 1) [state.design.lines[idx + 1], state.design.lines[idx]] = [state.design.lines[idx], state.design.lines[idx + 1]];
+          else if (act === 'dup') state.design.lines.splice(idx + 1, 0, safeClone(ln));
+          else if (act === 'del') state.design.lines.splice(idx, 1);
+          renderLinesEditor(); renderLabelCanvas(); saveState();
+        };
+      });
+      if (ln.type === 'spacer') {
+        const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 80; inp.value = num(ln.height, 8);
+        inp.onfocus = () => pushUndo();
+        inp.oninput = () => { ln.height = clamp(inp.value,0,80,0); renderLabelCanvas(); saveState(); };
+        const lbl = document.createElement('label'); lbl.textContent = 'Høyde (px)'; lbl.appendChild(inp); div.appendChild(lbl);
+      } else if (ln.type === 'divider') {
+        const g = document.createElement('div'); g.className = 'grid3';
+        g.innerHTML = `<label>Tykkelse (px)<input type="number" min="1" max="10" value="${num(ln.thickness, 2)}"></label><label>Lengde (%)<input type="number" min="10" max="100" value="${num(ln.widthPct, 80)}"></label><label>Stil<select><option value="solid" ${ln.style==='solid'?'selected':''}>Hel</option><option value="dashed" ${ln.style==='dashed'?'selected':''}>Stiplet</option></select></label>`;
+        const [thI, wpI, stS] = g.querySelectorAll('input,select');
+        thI.oninput = () => { ln.thickness = clamp(thI.value,1,10,1); renderLabelCanvas(); saveState(); };
+        wpI.oninput = () => { ln.widthPct = clamp(wpI.value,10,100,80); renderLabelCanvas(); saveState(); };
+        stS.onchange = () => { ln.style = stS.value; renderLabelCanvas(); saveState(); };
+        div.appendChild(g);
+      } else {
+        const txt = document.createElement('input'); txt.type = 'text'; txt.value = ln.text || ''; txt.placeholder = 'Skriv tekst...';
+        txt.onfocus = () => pushUndo();
+        txt.oninput = () => { ln.text = txt.value; renderLabelCanvas(); saveState(); };
+        div.appendChild(txt);
+        const g = document.createElement('div'); g.className = 'grid3';
+        g.innerHTML = `<label>Str. (px)<input type="number" min="8" max="64" value="${num(ln.size, 20)}"></label><label>Font<select><option value="sans" ${ln.font==='sans'?'selected':''}>Sans</option><option value="serif" ${ln.font==='serif'?'selected':''}>Serif</option><option value="mono" ${ln.font==='mono'?'selected':''}>Mono</option></select></label><label>Just./Vekt<select><option value="left|400" ${ln.align==='left'&&ln.weight==='400'?'selected':''}>Venstre normal</option><option value="left|700" ${ln.align==='left'&&ln.weight==='700'?'selected':''}>Venstre fet</option><option value="center|400" ${ln.align==='center'&&ln.weight==='400'?'selected':''}>Midt normal</option><option value="center|600" ${ln.align==='center'&&ln.weight==='600'?'selected':''}>Midt semi</option><option value="center|700" ${ln.align==='center'&&ln.weight==='700'?'selected':''}>Midt fet</option><option value="center|800" ${ln.align==='center'&&ln.weight==='800'?'selected':''}>Midt x-fet</option><option value="right|700" ${ln.align==='right'&&ln.weight==='700'?'selected':''}>Høyre fet</option></select></label>`;
+        const [szI, fnS, awS] = g.querySelectorAll('input,select');
+        szI.oninput = () => { ln.size = clamp(szI.value,8,64,20); renderLabelCanvas(); saveState(); };
+        fnS.onchange = () => { ln.font = fnS.value; renderLabelCanvas(); saveState(); };
+        awS.onchange = () => { const [a, w] = awS.value.split('|'); ln.align = a; ln.weight = w; renderLabelCanvas(); saveState(); };
+        div.appendChild(g);
+      }
+      list.appendChild(div);
+    });
+  }
+
+  function syncInputsFromState() {
+    const d = state.design, c = state.cad, p = state.plate, pr = state.printer;
+    $('designWidthMm').value = num(d.widthMm, 48); $('iconPos').value = d.iconPos; $('iconSize').value = d.iconSize; $('iconGap').value = d.iconGap;
+    $('lineGap').value = d.lineGap; $('padX').value = d.padX; $('padY').value = d.padY;
+    $('borderStyle').value = d.borderStyle; $('borderWidth').value = d.borderWidth; $('borderPad').value = d.borderPad;
+    $('heightMode').value = d.heightMode; $('manualHeightMm').value = d.manualHeightMm;
+    $('showCutLines').checked = !!d.showCutLines;
+    $('previewBwRaster').checked = !!d.previewBwRaster;
+    $('cadAutoSize').checked = !!c.autoSize; $('cadLabelX').value = c.labelX; $('cadLabelY').value = c.labelY;
+    $('cadBottomH').value = c.bottomH; $('cadSlotH').value = c.slotH; $('cadTopH').value = c.topH; $('cadFrameW').value = c.frameW; $('cadLipW').value = c.lipW; $('cadPaperClear').value = c.paperClear;
+    $('cadVelcroW').value = c.velcroW; $('cadVelcroClear').value = c.velcroClear; $('cadLoopCount').value = c.loopCount; $('cadLoopWall').value = c.loopWall; $('cadLoopDepth').value = c.loopDepth; $('cadDensity').value = c.density;
+    $('plateMode').value = p.mode; $('plateQty').value = p.qty; $('plateGap').value = p.gap; $('plateMargin').value = p.margin; $('plateBrim').value = p.brim;
+    $('setBedX').value = p.bedX; $('setBedY').value = p.bedY; $('setNozzle').value = p.nozzle;
+    $('printCopies').value = pr.copies; $('btEnergy').value = pr.energy; $('btChunkSize').value = num(pr.chunkSize, 20); $('btDelay').value = pr.delayMs;
+    $('btWidthPx').value = pr.widthPx; $('btLsbFirst').value = pr.lsbFirst ? '1' : '0'; $('btThreshold').value = pr.threshold;
+    $('feedBefore').value = pr.feedBefore; $('feedBetween').value = pr.feedBetween; $('feedAfter').value = pr.feedAfter;
+    $('calInfo').textContent = `Aktiv kalibrering: X-faktor ${num(pr.calScaleX, 1).toFixed(4)} | Y-faktor ${num(pr.calScaleY, 1).toFixed(4)}`;
+  }
+
+  function renderLibrary() {
+    const q = ($('tplSearch').value || '').toLowerCase(), sort = $('tplSort').value;
+    let list = state.templates.filter(t => (t.name + ' ' + (t.category || '')).toLowerCase().includes(q));
+    if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+    else if (sort === 'cat') list.sort((a, b) => (a.category || '').localeCompare(b.category || ''));
+    else list.sort((a, b) => (b.created || 0) - (a.created || 0));
+    const el = $('tplList'); el.innerHTML = '';
+    list.forEach(t => {
+      const m = measureLabel(t.design, designWidth(t.design)), d = document.createElement('div'); d.className = 'tpl-item';
+      d.innerHTML = `<div class="row" style="justify-content:space-between;"><b>${escapeXml(t.name)} <span class="badge">${escapeXml(t.category || 'Generell')}</span></b><span class="sub">${m.widthMm.toFixed(1)} × ${m.heightMm.toFixed(1)} mm</span></div><div class="row"><button class="btn sm" data-a="load">Åpne</button><button class="btn sec sm" data-a="dup">Dupliser</button><button class="btn red sm" data-a="del">Slett</button></div>`;
+      d.querySelector('[data-a="load"]').onclick = () => {
+        pushUndo(); state.design = safeClone(t.design); if (t.cad) state.cad = safeClone(t.cad);
+        syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); saveState(); switchTab('design');
+      };
+      d.querySelector('[data-a="dup"]').onclick = () => { state.templates.push({ ...safeClone(t), id: 'tpl_' + Date.now(), name: t.name + ' (kopi)', created: Date.now() }); saveState(); renderLibrary(); };
+      d.querySelector('[data-a="del"]').onclick = () => { if (confirm(`Slette malen "${t.name}"?`)) { state.templates = state.templates.filter(x => x.id !== t.id); saveState(); renderLibrary(); } };
+      el.appendChild(d);
+    });
+    const tb = $('prodTableBody'); tb.innerHTML = '';
+    state.templates.forEach(t => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${escapeXml(t.name)}</td><td><input type="number" min="0" max="50" value="${num(t.prodQtyLabel, 1)}" style="width:52px;padding:4px;"></td><td><input type="number" min="0" max="50" value="${num(t.prodQtyHolder, 1)}" style="width:52px;padding:4px;"></td><td><input type="checkbox" ${t.prodPrint ? 'checked' : ''}></td><td><input type="checkbox" ${t.prod3mf ? 'checked' : ''}></td>`;
+      const [ql, qh, cp, ch] = tr.querySelectorAll('input');
+      ql.oninput = () => { t.prodQtyLabel = num(ql.value, 0); saveState(); renderProdTotals(); };
+      qh.oninput = () => { t.prodQtyHolder = num(qh.value, 0); saveState(); renderProdTotals(); };
+      cp.onchange = () => { t.prodPrint = cp.checked; saveState(); renderProdTotals(); };
+      ch.onchange = () => { t.prod3mf = ch.checked; saveState(); renderProdTotals(); };
+      tb.appendChild(tr);
+    });
+    renderProdTotals();
+  }
+  function renderProdTotals() {
+    let totL = 0, totH = 0;
+    state.templates.forEach(t => { if (t.prodPrint) totL += num(t.prodQtyLabel, 0); if (t.prod3mf) totH += num(t.prodQtyHolder, 0); });
+    $('prodTotals').textContent = `Totalt valgt: ${totL} etiketter | ${totH} 3D-holdere`;
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('.tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    $('btnTheme').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); if ($('panel-cad').classList.contains('active')) renderCadAll(); };
+    $('btnUndo').onclick = () => { if (!undoStack.length) return; redoStack.push(JSON.stringify({ design: state.design, cad: state.cad })); const s = JSON.parse(undoStack.pop()); state.design = s.design; state.cad = s.cad; syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); saveState(); };
+    $('btnRedo').onclick = () => { if (!redoStack.length) return; undoStack.push(JSON.stringify({ design: state.design, cad: state.cad })); const s = JSON.parse(redoStack.pop()); state.design = s.design; state.cad = s.cad; syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); saveState(); };
+
+    const bindD = (id, key, isNum = true, isChk = false) => { $(id).addEventListener(isChk || $(id).tagName === 'SELECT' ? 'change' : 'input', () => { pushUndo(); state.design[key] = isChk ? $(id).checked : isNum ? clamp($(id).value,num($(id).min,-100000),num($(id).max,100000),num($(id).value,0)) : $(id).value; renderLabelCanvas(); saveState(); }); };
+    bindD('designWidthMm', 'widthMm'); bindD('iconPos', 'iconPos', false); bindD('iconSize', 'iconSize'); bindD('iconGap', 'iconGap'); bindD('lineGap', 'lineGap'); bindD('padX', 'padX'); bindD('padY', 'padY');
+    bindD('borderStyle', 'borderStyle', false); bindD('borderWidth', 'borderWidth'); bindD('borderPad', 'borderPad'); bindD('heightMode', 'heightMode', false); bindD('manualHeightMm', 'manualHeightMm');
+    bindD('showCutLines', 'showCutLines', false, true);
+    bindD('previewBwRaster', 'previewBwRaster', false, true);
+
+    $('btnAddText').onclick = () => { pushUndo(); state.design.lines.push({ type: 'text', text: 'Ny tekst', size: 20, weight: '600', font: 'sans', align: 'center' }); renderLinesEditor(); renderLabelCanvas(); saveState(); };
+    $('btnAddSpacer').onclick = () => { pushUndo(); state.design.lines.push({ type: 'spacer', height: 10 }); renderLinesEditor(); renderLabelCanvas(); saveState(); };
+    $('btnAddDivider').onclick = () => { pushUndo(); state.design.lines.push({ type: 'divider', thickness: 2, widthPct: 80, style: 'solid', space: 6 }); renderLinesEditor(); renderLabelCanvas(); saveState(); };
+    $('btnDownloadPng').onclick = () => { const c = document.createElement('canvas'); renderLabelCanvas(c, state.design, false); c.toBlob(b => downloadBlob(b, 'kabelkort.png'), 'image/png'); };
+    $('btnQuickPrint').onclick = async () => { const c = document.createElement('canvas'); const m=renderLabelCanvas(c, state.design, false); if(m.overflow){showStatus('quickStatus','Innholdet får ikke plass i etiketten. Juster designet.','err');return;} await printCanvas(c, Math.round(clamp(state.printer.copies,1,20,1))); };
+    $('btnGo3D').onclick = () => switchTab('cad');
+    $('btnSaveTplQuick').onclick = () => { switchTab('library'); $('tplName').focus(); };
+
+    const bindC = (id, key, isNum = true, isChk = false) => { $(id).addEventListener(isChk ? 'change' : 'input', () => { pushUndo(); state.cad[key] = isChk ? $(id).checked : isNum ? clamp($(id).value,num($(id).min,-100000),num($(id).max,100000),num($(id).value,0)) : $(id).value; if(key==='labelX'||key==='labelY'){state.cad.autoSize=false;$('cadAutoSize').checked=false;} if(key==='autoSize'&&state.cad.autoSize) renderLabelCanvas(); saveState(); renderCadAll(); }); };
+    bindC('cadAutoSize', 'autoSize', false, true); bindC('cadLabelX', 'labelX'); bindC('cadLabelY', 'labelY');
+    bindC('cadBottomH', 'bottomH'); bindC('cadSlotH', 'slotH'); bindC('cadTopH', 'topH'); bindC('cadFrameW', 'frameW'); bindC('cadLipW', 'lipW'); bindC('cadPaperClear', 'paperClear');
+    bindC('cadVelcroW', 'velcroW'); bindC('cadVelcroClear', 'velcroClear'); bindC('cadLoopCount', 'loopCount'); bindC('cadLoopWall', 'loopWall'); bindC('cadLoopDepth', 'loopDepth'); bindC('cadDensity', 'density');
+
+    const bindP = (id, key, isNum = true) => { $(id).addEventListener($(id).tagName === 'SELECT' ? 'change' : 'input', () => { state.plate[key] = isNum ? clamp($(id).value,num($(id).min,-100000),num($(id).max,100000),num($(id).value,0)) : $(id).value; saveState(); renderCadAll(); }); };
+    bindP('plateMode', 'mode', false); bindP('plateQty', 'qty'); bindP('plateGap', 'gap'); bindP('plateMargin', 'margin'); bindP('plateBrim', 'brim'); bindP('plateSelect', 'selectedPlateIdx'); bindP('setBedX', 'bedX'); bindP('setBedY', 'bedY'); bindP('setNozzle', 'nozzle');
+
+    $('btnView2D').onclick = () => { cadViewMode = '2d'; renderCadAll(); };
+    $('btnView3D').onclick = () => { cadViewMode = '3d'; renderCadAll(); };
+    $('btnViewPlate').onclick = () => { cadViewMode = 'plate'; renderCadAll(); };
+    $('btnZoomIn').onclick = () => { cam.zoom = Math.min(3.0, cam.zoom * 1.18); cadViewMode = '3d'; renderCadAll(); };
+    $('btnZoomOut').onclick = () => { cam.zoom = Math.max(0.4, cam.zoom / 1.18); cadViewMode = '3d'; renderCadAll(); };
+    $('btnReset3DCam').onclick = () => { cam = { yaw: -0.65, pitch: 0.55, zoom: 1.0 }; renderCadAll(); };
+    $('btnFillPlate').onclick = () => {
+      state.plate.mode = 'multi_same'; $('plateMode').value = 'multi_same';
+      const item={name:'Kabelkort',cad:safeClone(state.cad),qty:200};
+      const packed=packPlates([item]), maxFit=packed.plates[0]?.length||0;
+      state.plate.qty=Math.max(1,maxFit); $('plateQty').value=state.plate.qty; cadViewMode='plate'; saveState(); renderCadAll();
+      if(!maxFit) showStatus('exportStatus','Ingen gyldig modell får plass på byggeplaten.','err');
+    };
+
+    const cc = $('cadCanvas');
+    cc.addEventListener('pointerdown', e => { if (cadViewMode !== '3d') return; isDragging3D = true; lastDragX = e.clientX; lastDragY = e.clientY; });
+    window.addEventListener('pointermove', e => { if (!isDragging3D || cadViewMode !== '3d') return; cam.yaw += (e.clientX - lastDragX) * 0.01; cam.pitch = Math.max(-1.2, Math.min(1.4, cam.pitch + (e.clientY - lastDragY) * 0.01)); lastDragX = e.clientX; lastDragY = e.clientY; renderCadAll(); });
+    window.addEventListener('pointerup', () => { isDragging3D = false; });
+    cc.addEventListener('touchmove', e => {
+      if (cadViewMode === '3d' && e.touches.length === 2) {
+        e.preventDefault();
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (lastPinchDist) { cam.zoom = Math.max(0.4, Math.min(3.0, cam.zoom * (dist / lastPinchDist))); renderCadAll(); }
+        lastPinchDist = dist;
+      }
+    }, { passive: false });
+    cc.addEventListener('touchend', () => { lastPinchDist = null; });
+    cc.addEventListener('wheel', e => { if (cadViewMode !== '3d') return; e.preventDefault(); cam.zoom = Math.max(0.4, Math.min(3.0, cam.zoom * (e.deltaY > 0 ? 0.9 : 1.1))); renderCadAll(); }, { passive: false });
+
+    $('btnDownload3mf').onclick = () => { const { plates } = checkedPack(); downloadBlob(build3mfBlobForPlaced(plates[state.plate.selectedPlateIdx] || []), `kabelkort_plate${state.plate.selectedPlateIdx + 1}.3mf`); };
+    $('btnShare3mf').onclick = () => { const { plates } = checkedPack(); shareOrDownload(build3mfBlobForPlaced(plates[state.plate.selectedPlateIdx] || []), `kabelkort_plate${state.plate.selectedPlateIdx + 1}.3mf`, 'model/3mf', 'Kabelkort 3MF'); };
+    $('btnShareZip').onclick = () => shareOrDownload(buildAllPlatesZip(), 'kabelkort_alle_plater.zip', 'application/zip', 'Kabelkort alle plater (ZIP)');
+    $('btnDownloadZip').onclick = () => downloadBlob(buildAllPlatesZip(), 'kabelkort_alle_plater.zip');
+    $('btnDownloadStl').onclick = () => downloadBlob(buildStlBlob(), 'kabelkort.stl');
+    for(const id of ['btnDownload3mf','btnShare3mf','btnShareZip','btnDownloadZip','btnDownloadStl']) {
+      const fn=$(id).onclick; $(id).onclick=()=>{try{const p=fn(); if(p?.catch) p.catch(e=>showStatus('exportStatus',e.message,'err'));}catch(e){showStatus('exportStatus',e.message,'err');}};
+    }
+
+    const bindPr = (id, key, isBool = false) => { $(id).addEventListener($(id).tagName === 'SELECT' ? 'change' : 'input', () => { state.printer[key] = isBool ? ($(id).value === '1') : clamp($(id).value,num($(id).min,0),num($(id).max,65535),num($(id).value,0)); saveState(); if (key === 'threshold' || key==='widthPx') renderLabelCanvas(); }); };
+    bindPr('printCopies', 'copies'); bindPr('btEnergy', 'energy'); bindPr('btChunkSize', 'chunkSize'); bindPr('btDelay', 'delayMs'); bindPr('btWidthPx', 'widthPx'); bindPr('btLsbFirst', 'lsbFirst', true); bindPr('btThreshold', 'threshold');
+    bindPr('feedBefore', 'feedBefore'); bindPr('feedBetween', 'feedBetween'); bindPr('feedAfter', 'feedAfter');
+    $('btnBtConnect').onclick = () => btConnect();
+    $('btnBtDisconnect').onclick = () => { if (btDevice && btDevice.gatt.connected) btDevice.gatt.disconnect(); };
+    $('btnBtStop').onclick = () => { btAbort = true; logBt('Stoppknapp trykket.'); };
+    $('btnPrintFromTab').onclick = () => $('btnQuickPrint').click();
+    $('btnTestPattern').onclick = () => {
+      const c = document.createElement('canvas'); c.width = printerWidth(); c.height = 100;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#000'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('CLK017 TEST OK', 20, 40); ctx.fillRect(20, 60, c.width - 40, 12);
+      printCanvas(c, 1);
+    };
+    $('btnPrintCal').onclick = () => {
+      const c = document.createElement('canvas'); c.width = printerWidth(); c.height = 256;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeRect((c.width - 156) / 2, 10, 156, 236);
+      ctx.fillStyle = '#000'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('20 x 30 mm', c.width / 2, 125);
+      printCanvas(c, 1);
+    };
+    $('btnApplyCal').onclick = () => { state.printer.calScaleX = Number((num($('calMeasuredX').value, 20) / 20).toFixed(4)); state.printer.calScaleY = Number((num($('calMeasuredY').value, 30) / 30).toFixed(4)); syncInputsFromState(); saveState(); renderLabelCanvas(); };
+    $('btnResetCal').onclick = () => { state.printer.calScaleX = 1; state.printer.calScaleY = 1; $('calMeasuredX').value = 20; $('calMeasuredY').value = 30; syncInputsFromState(); saveState(); renderLabelCanvas(); };
+    $('btnClearLog').onclick = () => { $('btLog').textContent = 'Klar.'; };
+
+    $('btnSaveTpl').onclick = () => {
+      const name = ($('tplName').value || '').trim(); if (!name) return alert('Skriv inn et malnavn.');
+      state.templates.push({ id: 'tpl_' + Date.now(), name, category: ($('tplCat').value || 'Generell').trim(), created: Date.now(), prodQtyLabel: 2, prodQtyHolder: 2, prodPrint: true, prod3mf: true, design: safeClone(state.design), cad: safeClone(state.cad) });
+      $('tplName').value = ''; saveState(); renderLibrary();
+    };
+    $('tplSearch').oninput = () => renderLibrary(); $('tplSort').onchange = () => renderLibrary();
+    $('btnProd3mf').onclick = () => { state.plate.mode = 'mixed'; $('plateMode').value = 'mixed'; cadViewMode = 'plate'; saveState(); switchTab('cad'); };
+    $('btnProdPrint').onclick = async () => {
+      const items = state.templates.filter(t => t.prodPrint && num(t.prodQtyLabel, 0) > 0);
+      if (!items.length) return alert('Ingen maler valgt for utskrift.');
+      if(btBusy) return; btAbort=false;
+      for (const it of items) {
+        if (btAbort) break;
+        const c = document.createElement('canvas');
+        const m=renderLabelCanvas(c, it.design, false); if(m.overflow){setBtStatus('Innholdet får ikke plass: '+it.name,'err');break;}
+        const ok = await printCanvas(c, num(it.prodQtyLabel, 1));
+        if (!ok) break;
+      }
+    };
+
+    $('btnExportJson').onclick = () => downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), 'kabelkort_backup_v21.json');
+    $('btnImportJson').onclick = () => $('importFileInput').click();
+    $('importFileInput').onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!parsed || typeof parsed !== 'object') throw new Error('Ugyldig JSON-fil.');
+        if(!Array.isArray(parsed) && !Array.isArray(parsed.templates)) throw new Error('Filen mangler malbibliotek.');
+        if(!confirm('Gjenopprette sikkerhetskopien? Nåværende innstillinger og maler erstattes.')) {e.target.value='';return;}
+        state=normalizeState(Array.isArray(parsed)?{...defaultState(),templates:parsed}:parsed);
+        undoStack=[];redoStack=[];
+        applyTheme(); syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); renderLibrary(); saveState();
+        showStatus('settingsStatus', 'Full sikkerhetskopi gjenopprettet!', 'ok');
+      } catch (err) { showStatus('settingsStatus', 'Import feilet: ' + err.message, 'err'); }
+      e.target.value = '';
+    };
+    $('btnFactoryReset').onclick = () => {
+      if (confirm('Tilbakestille alle innstillinger og maler til standard?')) {
+        state = defaultState(); undoStack=[]; redoStack=[]; saveState();
+        applyTheme(); syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); renderLibrary();
+        showStatus('settingsStatus', 'Tilbakestilt til standardverdier.', 'ok');
+      }
+    };
+  }
+
+  try {
+    loadState(); applyTheme(); syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); bindEvents();
+  } catch (err) {
+    const ge = $('globalErr'); ge.style.display = 'block'; ge.textContent = 'Initialiseringsfeil: ' + err.message;
+  }
+})();
 </script>
 </body>
 </html>
