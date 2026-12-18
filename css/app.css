@@ -114,3 +114,22 @@
 .icon-item canvas{width:30px;height:30px;border-radius:3px}.icon-grid{max-height:300px;overflow:auto;padding:2px}
 textarea{resize:vertical;min-height:120px}a.btnlink{display:inline-block;text-decoration:none;padding:9px 12px;border:1px solid var(--border);border-radius:8px;color:var(--blue);font-size:.9rem;background:var(--soft-bg)}
 #aiCanvas{max-width:100%;height:auto} .card{min-width:0} .grid2>*,.grid3>*{min-width:0}
+/* v3.1 mobile navigation and editing */
+header{flex-wrap:wrap;position:relative}
+.hdr-actions{margin-left:auto;flex-wrap:wrap}
+.icon-btn{min-height:38px;font-weight:700}
+.tabs{top:0;position:sticky}
+@media(max-width:410px){.tabs{position:sticky}}
+.card h2{font-size:1.06rem;text-transform:uppercase;letter-spacing:.025em;color:#fff;background:#17365d;padding:11px 12px;border-radius:8px;flex-wrap:wrap}
+#panel-cad .card h2{background:#155e75} #panel-printer .card h2{background:#374151} #panel-icons .card h2,#panel-library .card h2{background:#065f46}
+.card h2 .sub{color:#fff}.card h2 .badge{color:#fff;background:#ffffff26}
+summary{font-size:.96rem;min-height:32px;padding:5px 1px}
+.line-item summary{font-size:1.03rem;color:var(--blue);font-weight:800;text-transform:uppercase}
+.line-preview{display:block;color:var(--text);font-size:.9rem;text-transform:none;overflow-wrap:anywhere;font-weight:500;margin-top:4px}
+.line-item details{border:0}.line-item>div{display:flex;flex-direction:column;gap:9px}
+.line-hdr .btn{min-height:38px}.btn{min-height:42px}
+#iconImportPreview{width:128px;height:128px;image-rendering:pixelated;background:white; border:1px solid #cbd5e1}
+#customIconList canvas{background:white;border-radius:4px}
+.icon-item.active{outline:2px solid var(--blue)} .icon-item.active span{font-weight:800}
+input[aria-invalid=true]{border:2px solid var(--danger)}
+canvas.lbl-prev.smooth{image-rendering:auto}

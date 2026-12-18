@@ -12,6 +12,7 @@ export function computeHolderGeom(cad) {
     const slotH = Math.max(0.2, num(cad.slotH, 0.4));
     const topH = Math.max(0.2, num(cad.topH, 0.6));
     const totalH = bottomH + slotH + topH;
+    const solidBack = cad.solidBack !== false;
     const velcroW = Math.max(1, num(cad.velcroW, 9.0));
     const velcroClear = Math.max(0, num(cad.velcroClear, 1.5));
     const loopOpenW = velcroW + velcroClear;
@@ -23,20 +24,23 @@ export function computeHolderGeom(cad) {
     const slotInnerX = labelX + paperClear * 0.5;
     const bodyX = slotInnerX + frameW;
     const frameOuterY = slotInnerY + frameW * 2;
-    const earExtY = loopCount > 0 ? loopDepth : 0;
-
-    const loopsNeg = Math.ceil(loopCount / 2);
-    const loopsPos = Math.floor(loopCount / 2);
+    // +X is the top/insertion edge of the upright label. Y is its width.
+    const loopPlacement = ['ends','sides','top','bottom'].includes(cad.loopPlacement) ? cad.loopPlacement : 'ends';
+    const onSides = loopPlacement === 'sides';
+    const loopsNeg = loopPlacement === 'top' ? 0 : loopPlacement === 'bottom' ? loopCount : onSides ? Math.ceil(loopCount/2) : Math.floor(loopCount/2);
+    const loopsPos = loopCount - loopsNeg;
     const earW = loopOpenW + loopWall * 2;
-    const sideSpanX = bodyX - frameW;
-    const loopFits = loopCount === 0 || (Math.max(loopsNeg, loopsPos) * earW <= sideSpanX + 0.00001);
-
+    const sideSpan = onSides ? bodyX - frameW : frameOuterY;
+    const loopFits = Math.max(loopsNeg,loopsPos) * earW <= sideSpan + 0.00001;
+    const offsetX = !onSides && loopsNeg ? loopDepth : 0;
+    const offsetY = onSides && loopsNeg ? loopDepth : 0;
     return {
-      labelX, labelY, paperClear, frameW, lipW, bottomH, slotH, topH, totalH,
-      velcroW, velcroClear, loopOpenW, loopWall, loopDepth, loopCount,
-      loopsNeg, loopsPos, earW, sideSpanX, loopFits,
-      slotInnerX, slotInnerY, bodyX, frameOuterY, earExtY,
-      outerX: bodyX, outerY: frameOuterY + earExtY * ((loopsNeg>0?1:0)+(loopsPos>0?1:0)),
+      labelX, labelY, paperClear, frameW, lipW, bottomH, slotH, topH, totalH, solidBack,
+      velcroW, velcroClear, loopOpenW, loopWall, loopDepth, loopCount, loopPlacement, onSides,
+      loopsNeg, loopsPos, earW, sideSpan, loopFits,
+      slotInnerX, slotInnerY, bodyX, frameOuterY, offsetX, offsetY,
+      outerX: bodyX + offsetX + (!onSides && loopsPos ? loopDepth : 0),
+      outerY: frameOuterY + offsetY + (onSides && loopsPos ? loopDepth : 0),
       z0: 0, z1: bottomH, z2: bottomH + slotH, z3: totalH
     };
   }
@@ -50,7 +54,7 @@ export function uniqSorted(arr) {
 
 export function generateHolderMesh(cad) {
     const g = computeHolderGeom(cad);
-    const { frameW, lipW, slotInnerY, bodyX, frameOuterY, z0, z1, z2, z3, earExtY, loopsNeg, loopsPos, earW, loopWall } = g;
+    const { frameW, lipW, slotInnerY, bodyX, frameOuterY, z0, z1, z2, z3, loopsNeg, loopsPos, earW, loopWall, loopDepth, offsetX, offsetY } = g;
     const yA = frameW, yB = frameW + lipW, yC = frameW + slotInnerY - lipW, yD = frameW + slotInnerY;
 
     const boxes = [
@@ -64,29 +68,37 @@ export function generateHolderMesh(cad) {
       [frameW, bodyX, yC, yD, z2, z3]
     ];
 
-    const overlap = Math.min(frameW, loopWall, 1.5);
-    const addSideLoops = (count, isPos) => {
-      if (count <= 0) return;
-      const step = (bodyX - frameW) / count;
-      for (let i = 0; i < count; i++) {
-        const cx = frameW + step * (i + 0.5);
-        const ex0 = cx - earW / 2, ex1 = cx + earW / 2;
-        const ox0 = ex0 + loopWall, ox1 = ex1 - loopWall;
-        if (isPos) {
-          boxes.push([ex0, ox0, frameOuterY - overlap, frameOuterY + earExtY, z0, z3]);
-          boxes.push([ox1, ex1, frameOuterY - overlap, frameOuterY + earExtY, z0, z3]);
-          boxes.push([ox0, ox1, frameOuterY + earExtY - loopWall, frameOuterY + earExtY, z0, z3]);
-        } else {
-          boxes.push([ex0, ox0, -earExtY, overlap, z0, z3]);
-          boxes.push([ox1, ex1, -earExtY, overlap, z0, z3]);
-          boxes.push([ox0, ox1, -earExtY, -earExtY + loopWall, z0, z3]);
-        }
+    // Support the entire label within the existing Z=0..bottomH layer.
+    if(g.solidBack) boxes.push([frameW,bodyX,yA,yD,z0,z1]);
+    // Continuous front rim, including the insertion edge. The +X rim only
+    // occupies bottom and top layers; the full-width paper slit remains at z1..z2.
+    boxes.push([frameW,frameW+lipW,yA,yD,z2,z3]);
+    boxes.push([bodyX-lipW,bodyX,yA,yD,z0,z1]);
+    boxes.push([bodyX-lipW,bodyX,yA,yD,z2,z3]);
+    const overlap = Math.min(frameW, loopWall, lipW, 1.5);
+    const addLoops = (count, isPos) => {
+      if (!count || !g.loopFits) return;
+      const step = g.sideSpan / count;
+      const start = g.onSides ? frameW : 0;
+      // Keep the top ear below the insertion plane. All other ears use full Z.
+      const height = !g.onSides && isPos ? z1 : z3;
+      const edge = isPos ? (g.onSides ? frameOuterY : bodyX) : 0;
+      const a = isPos ? edge-overlap : -loopDepth;
+      const b = isPos ? edge+loopDepth : overlap;
+      const barA = isPos ? edge+loopDepth-loopWall : -loopDepth;
+      const barB = isPos ? edge+loopDepth : -loopDepth+loopWall;
+      const add = (s0,s1,t0,t1) => boxes.push(g.onSides
+        ? [s0,s1,t0,t1,z0,height] : [t0,t1,s0,s1,z0,height]);
+      for(let i=0;i<count;i++){
+        const center = start+step*(i+0.5);
+        const lo=center-earW/2, hi=center+earW/2;
+        add(lo,lo+loopWall,a,b);
+        add(hi-loopWall,hi,a,b);
+        add(lo+loopWall,hi-loopWall,barA,barB);
       }
     };
-    addSideLoops(loopsNeg, false);
-    addSideLoops(loopsPos, true);
-
-    const shifted = boxes.map(([x0,x1,y0,y1,za,zb]) => [x0, x1, y0 + earExtY, y1 + earExtY, za, zb]);
+    if(loopDepth>loopWall){addLoops(loopsNeg,false);addLoops(loopsPos,true);}
+    const shifted = boxes.map(([x0,x1,y0,y1,za,zb]) => [x0+offsetX,x1+offsetX,y0+offsetY,y1+offsetY,za,zb]);
     const xs = uniqSorted(shifted.flatMap(b => [b[0], b[1]]));
     const ys = uniqSorted(shifted.flatMap(b => [b[2], b[3]]));
     const zs = uniqSorted(shifted.flatMap(b => [b[4], b[5]]));
@@ -191,8 +203,8 @@ export function validateHolder(meshObj) {
     const g = meshObj.geom, errors = [], warnings = [], nozzle = num(runtime.state.plate.nozzle, 0.4);
     if(g.labelX<10||g.labelY<10)errors.push('Etikettmål under 10 mm får ikke en støttet holder.');
     if(g.labelX>150||g.labelY>150) errors.push('Etikettmål over 150 mm. Reduser mål eller bruk en annen holder.');
-    if (g.loopCount && g.loopDepth-g.loopWall < Math.max(1,nozzle*2)) errors.push('Hempeåpningen i Y må være minst '+Math.max(1,nozzle*2).toFixed(1)+' mm. Øk hempedybden eller reduser veggtykkelsen.');
-    if (g.lipW*2 >= g.slotInnerY || g.lipW >= g.slotInnerX) errors.push('Toppleppene må ikke lukke papiråpningen.');
+    if (g.loopCount && g.loopDepth-g.loopWall < Math.max(1,nozzle*2)) errors.push('Hempeåpningen i dybderetningen må være minst '+Math.max(1,nozzle*2).toFixed(1)+' mm. Øk hempedybden eller reduser veggtykkelsen.');
+    if (g.lipW*2 >= g.slotInnerY || g.lipW*2 >= g.slotInnerX) errors.push('Toppleppene må ikke lukke papiråpningen.');
     if (!g.loopFits) errors.push(`Borrelåshempen (${g.loopOpenW.toFixed(1)} mm åpning) får ikke plass uten krymping.`);
     if (meshObj.indices.length === 0) errors.push('Ugyldig geometri (0 trekanter).');
     if (meshObj.orientationErrors || meshObj.signedVolume<=0 || Math.abs(meshObj.signedVolume-meshObj.volumeMm3)>0.001) errors.push('Feil i flateorientering eller volum.');
@@ -203,5 +215,7 @@ export function validateHolder(meshObj) {
     if (g.frameW < nozzle * 2.5) warnings.push(`Tynn rammebredde (${g.frameW} mm) for ${nozzle} mm dyse.`);
     if (g.loopWall < nozzle * 2.5) warnings.push(`Tynn hempevegg (${g.loopWall} mm) for ${nozzle} mm dyse.`);
     if (g.slotH < 0.25) warnings.push(`Papirsporet (${g.slotH} mm) er veldig trangt.`);
+    if (g.slotInnerY-2*g.lipW>20) warnings.push('Toppsporet har en lang bro over papiret. Kontroller brolegging i slicer; sig kan blokkere sporet.');
+    if (!g.onSides && g.loopsPos && g.bottomH<1) warnings.push('Hempen ved innføringen bruker bare bunnlagets tykkelse. Øk bunnlaget ved behov for styrke.');
     return { errors, warnings };
   }

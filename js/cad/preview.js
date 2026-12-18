@@ -6,7 +6,7 @@ import { buildPlateJobList, packPlates } from './packing.js';
 
 export function renderCadAll() {
     const mesh = generateHolderMesh(runtime.state.cad), g = mesh.geom;
-    $('cadSummary').textContent = `Utvendig: ${g.outerX.toFixed(1)} × ${g.outerY.toFixed(1)} × ${g.totalH.toFixed(1)} mm | Etikett: ${g.labelX.toFixed(1)} × ${g.labelY.toFixed(1)} mm | Borrelåsåpning: ${g.loopOpenW.toFixed(1)} mm (${g.loopCount} hemper) | Volum: ${(mesh.volumeMm3 / 1000).toFixed(2)} cm³ (~${mesh.weightG.toFixed(1)} g)`;
+    $('cadSummary').textContent = `${g.solidBack?'Hel bakplate':'Åpen ramme'} | Utvendig: ${g.outerX.toFixed(1)} × ${g.outerY.toFixed(1)} × ${g.totalH.toFixed(1)} mm | Etikett: ${g.labelX.toFixed(1)} × ${g.labelY.toFixed(1)} mm | Borrelåsåpning: ${g.loopOpenW.toFixed(1)} mm (${g.loopCount} hemper, ${{ends:"topp/bunn",sides:"langsider",top:"topp",bottom:"bunn"}[g.loopPlacement]}) | Volum: ${(mesh.volumeMm3 / 1000).toFixed(2)} cm³ (~${mesh.weightG.toFixed(1)} g)`;
     const { errors, warnings } = validateHolder(mesh), valEl = $('cadValidation');
     const canExport = errors.length === 0;
     ['btnDownload3mf', 'btnShare3mf', 'btnShareZip', 'btnDownloadZip', 'btnDownloadStl'].forEach(id => { $(id).disabled = !canExport; });
@@ -34,21 +34,33 @@ export function renderCadAll() {
 export function drawCad2D(canvas, mesh) {
     const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height, g = mesh.geom;
     ctx.clearRect(0, 0, W, H); ctx.fillStyle = runtime.state.theme === 'dark' ? '#141820' : '#ffffff'; ctx.fillRect(0, 0, W, H);
-    const scale = Math.min((W * 0.52) / g.outerX, (H * 0.65) / g.outerY), ox = 40, oy = (H - g.outerY * scale) / 2;
-    mesh.boxes.forEach(([x0,x1,y0,y1]) => {
-      ctx.fillStyle = 'rgba(37,99,235,0.22)'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.5;
-      ctx.fillRect(ox + x0 * scale, oy + y0 * scale, (x1 - x0) * scale, (y1 - y0) * scale);
-      ctx.strokeRect(ox + x0 * scale, oy + y0 * scale, (x1 - x0) * scale, (y1 - y0) * scale);
+    // Upright label view: +X is up, +Y is right.
+    const scale = Math.min((W * 0.47) / g.outerY, (H * 0.68) / g.outerX);
+    const ox = (W*0.6-g.outerY*scale)/2, oy=(H-g.outerX*scale)/2;
+    const rect=(x0,x1,y0,y1)=>[ox+y0*scale,oy+(g.outerX-x1)*scale,(y1-y0)*scale,(x1-x0)*scale];
+    // Draw back/bottom material first, then the actual front rim.
+    mesh.boxes.forEach(([x0,x1,y0,y1,za,zb]) => {
+      if(za>=g.z2) return;
+      ctx.fillStyle = '#bfdbfe'; ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 1;
+      ctx.fillRect(...rect(x0,x1,y0,y1));
     });
-    ctx.save(); ctx.strokeStyle = '#059669'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
-    ctx.strokeRect(ox + g.frameW * scale, oy + (g.earExtY + g.frameW) * scale, g.labelX * scale, g.labelY * scale); ctx.restore();
+    mesh.boxes.forEach(([x0,x1,y0,y1,za,zb]) => {
+      if(zb<g.z3) return;
+      ctx.fillStyle = '#2563eb'; ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 1;
+      ctx.fillRect(...rect(x0,x1,y0,y1));ctx.strokeRect(...rect(x0,x1,y0,y1));
+    });
+    const paperX=g.offsetX+g.frameW,paperY=g.offsetY+g.frameW+g.paperClear/2;
+    ctx.save(); ctx.strokeStyle = '#059669'; ctx.setLineDash([5,4]); ctx.lineWidth=2;
+    ctx.strokeRect(...rect(paperX,paperX+g.labelX,paperY,paperY+g.labelY)); ctx.restore();
     ctx.fillStyle = runtime.state.theme === 'dark' ? '#f3f4f6' : '#111827'; ctx.font = 'bold 14px sans-serif';
-    ctx.fillText(`Ovenfra: ${g.outerX.toFixed(1)} × ${g.outerY.toFixed(1)} mm`, ox, 26);
-    ctx.fillStyle = '#059669'; ctx.font = '12px sans-serif';
-    ctx.fillText(`Innskyv ← fra høyre (+X)  |  Etikett: ${g.labelX.toFixed(1)} × ${g.labelY.toFixed(1)} mm`, ox, H - 14);
+    ctx.fillText('Ovenfra (etikett stående)',20,24);
+    const arrowX=ox+g.outerY*scale/2;
+    ctx.fillStyle='#059669';ctx.font='12px sans-serif';
+    ctx.fillText('↓ Papir inn fra toppen (+X)',Math.max(12,arrowX-75),oy-8);
+    ctx.fillText(`Etikett: ${g.labelY.toFixed(1)} × ${g.labelX.toFixed(1)} mm`,20,H-14);
     const sx = W * 0.66, sw = W * 0.28, sy = H * 0.55, zScale = 28;
     ctx.fillStyle = runtime.state.theme === 'dark' ? '#f3f4f6' : '#111827'; ctx.font = 'bold 14px sans-serif'; ctx.fillText('Tverrsnitt (Z-lag)', sx, 26);
-    ctx.fillStyle = '#3b82f6'; ctx.fillRect(sx, sy, sw, -g.bottomH * zScale);
+    ctx.fillStyle = '#3b82f6'; if(g.solidBack)ctx.fillRect(sx, sy, sw, -g.bottomH * zScale);else{ctx.fillRect(sx,sy,36,-g.bottomH*zScale);ctx.fillRect(sx+sw-36,sy,36,-g.bottomH*zScale);}
     ctx.fillStyle = '#f59e0b'; ctx.fillRect(sx + 10, sy - g.bottomH * zScale, sw - 20, -g.slotH * zScale);
     ctx.fillStyle = '#1d4ed8'; ctx.fillRect(sx, sy - g.bottomH * zScale, 12, -g.slotH * zScale); ctx.fillRect(sx + sw - 12, sy - g.bottomH * zScale, 12, -g.slotH * zScale);
     ctx.fillStyle = '#2563eb'; ctx.fillRect(sx, sy - (g.bottomH + g.slotH) * zScale, 36, -g.topH * zScale); ctx.fillRect(sx + sw - 36, sy - (g.bottomH + g.slotH) * zScale, 36, -g.topH * zScale);

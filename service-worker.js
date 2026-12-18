@@ -1,5 +1,5 @@
 const PREFIX='kabelkort-'+new URL(self.registration.scope).pathname+'-';
-const CACHE=PREFIX+'v3.0.0';
+const CACHE=PREFIX+'v3.1.0';
 const FILES=[
   "./",
   "./index.html",

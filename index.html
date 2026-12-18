@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kabelkort Designer v3.0.0</title>
+<title>Kabelkort Designer v3.1.0</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111827">
@@ -12,10 +12,10 @@
 <body>
 
 <header>
-  <h1>Kabelkort Designer <span class="ver-badge">v3.0.0</span></h1>
+  <h1>Kabelkort Designer <span class="ver-badge">v3.1.0</span></h1>
   <div class="hdr-actions">
-    <button class="icon-btn" id="btnUndo" title="Angre">↩</button>
-    <button class="icon-btn" id="btnRedo" title="Gjør om">↪</button>
+    <button class="icon-btn" id="btnUndo" title="Angre">↩ Angre</button>
+    <button class="icon-btn" id="btnRedo" title="Gjør om">↪ Gjør om</button>
     <button class="icon-btn" id="btnTheme" title="Mørk / lys modus">🌙</button>
   </div>
 </header>
@@ -37,6 +37,8 @@
   <section id="panel-design" class="panel active">
     <div class="card">
       <h2>Forhåndsvisning <span id="lblDimsBadge" class="badge">–</span></h2>
+      <div class="row"><button class="btn sec sm" id="btnDesignView">Designvisning</button><button class="btn sec sm" id="btnRasterView">Utskriftsvisning</button><button class="btn sec sm" id="btnHistory">Historikk</button></div>
+      <div id="historyStatus" class="sub" aria-live="polite"></div><details id="historyDetails"><summary>Endringshistorikk</summary><div id="historyList"></div></details>
       <div class="preview-box">
         <canvas id="labelCanvas" class="lbl-prev" width="384" height="244"></canvas>
         <div id="lblWarn" class="status warn" style="display:none;width:100%;"></div>
@@ -55,9 +57,9 @@
     </div>
 
     <div class="card">
-      <h2>Ikon og plassering <span id="iconSelectedName" class="sub">Ruter</span></h2>
+      <h2>Ikon og plassering <span id="iconSelectedName" class="sub">Ruter</span></h2><details id="iconPicker"><summary>Velg eller endre hovedikon</summary><div><label>Vis ikoner<select id="iconScope"><option value="all">Alle</option><option value="standard">Standardikoner</option><option value="custom">Mine ikoner</option><option value="favorite">Favoritter</option></select></label><button class="btn sec sm" id="btnFavoriteSelected">☆ Favoritt</button>
       <input id="iconSearch" type="search" placeholder="Søk etter ikon eller kontakt" aria-label="Søk ikoner">
-      <div class="icon-grid" id="iconGrid"></div>
+      <div class="icon-grid" id="iconGrid"></div></div></details>
       <div class="grid3">
         <label>Plassering
           <select id="iconPos">
@@ -77,7 +79,7 @@
     </div>
 
     <div class="card">
-      <h2>Tekst, opphold og skillelinjer</h2>
+      <h2>Tekst, opphold og skillelinjer</h2><div class="row"><button class="btn sec sm" id="btnOpenLines">Åpne alle</button><button class="btn sec sm" id="btnCloseLines">Lukk alle</button><button class="btn sec sm" id="btnBackPreview">Forhåndsvisning</button></div>
       <div id="linesList" style="display:flex;flex-direction:column;gap:8px;"></div>
       <div class="row">
         <button class="btn sm" id="btnAddText">+ Tekst</button>
@@ -87,7 +89,7 @@
     </div>
 
     <div class="card">
-      <h2>Layout, ramme og etikettmål</h2>
+      <h2>Layout, ramme og etikettmål</h2><details><summary>Mål og avansert layout</summary><div>
       <div class="grid3">
         <label>Nominell etikettbredde (mm)
           <input type="number" id="designWidthMm" min="15" max="100" step="0.5" value="48">
@@ -129,7 +131,7 @@
           <input type="number" id="borderPad" min="0" max="30" step="1" value="6">
         </label>
       </div>
-      <details open><summary>Beskyttede sikkerhetsmarginer (mm)</summary><div>
+      <details><summary>Beskyttede sikkerhetsmarginer (mm)</summary><div>
       <div class="grid2"><label>Modus<select id="marginMode"><option value="auto">Automatisk fra holder</option><option value="symmetric">Symmetrisk</option><option value="individual">Individuell</option></select></label>
       <label>Ekstra sikkerhet (mm)<input id="margin_extra" type="number" min=".3" max="10" step=".1"></label></div>
       <div class="grid2"><label>Topp / symmetrisk minimum<input id="margin_top" type="number" min="0" max="30" step=".1"></label><label>Bunn<input id="margin_bottom" type="number" min="0" max="30" step=".1"></label><label>Venstre<input id="margin_left" type="number" min="0" max="30" step=".1"></label><label>Høyre<input id="margin_right" type="number" min="0" max="30" step=".1"></label></div>
@@ -140,7 +142,7 @@
       </label>
       <label class="check-lbl">
         <input type="checkbox" id="previewBwRaster" checked> Vis eksakt svart-hvitt raster (som sendes til skriver)
-      </label>
+      </label></div></details>
     </div>
   </section>
 
@@ -162,7 +164,7 @@
     </div>
 
     <div class="card">
-      <h2>Holderparametere</h2>
+      <h2>Holderparametere</h2><label class="check-lbl"><input type="checkbox" id="cadSolidBack" checked> Heldekkende bakplate (anbefalt)</label><div class="sub">Bakplaten bruker bunnlagets tykkelse. Papiret skyves inn gjennom en smal glipe i toppkanten (parallelt med Y-aksen).</div>
       <div class="grid3">
         <label>Etikett X-lengde (mm)
           <input type="number" id="cadLabelX" step="0.1" min="10" max="150">
@@ -185,11 +187,20 @@
           <input type="number" id="cadLoopCount" step="1" min="0" max="4" value="2">
         </label>
       </div>
+      <label>Plassering av hemper
+        <select id="cadLoopPlacement">
+          <option value="ends">Topp og bunn (standard)</option>
+          <option value="sides">Venstre og høyre (langsider)</option>
+          <option value="top">Bare toppen</option>
+          <option value="bottom">Bare bunnen</option>
+        </select>
+      </label>
+      <div class="sub">Velg 1 hempe for ett feste, eller 0 for ingen. Hempen ved innføringssporet ligger under papiret.</div>
       <details>
         <summary>Avanserte konstruksjonsmål (lag, vegg, klaring, hempe)</summary>
         <div>
           <div class="grid3">
-            <label>Nedre støttekant (mm)
+            <label>Bunnlag / bakplate (mm)
               <input type="number" id="cadBottomH" step="0.1" min="0.4" max="5" value="0.8">
             </label>
             <label>Papirspor høyde (mm)
@@ -260,18 +271,18 @@
     </div>
 
     <div class="card">
-      <h2>Eksport og deling (3MF / ZIP / STL)</h2>
+      <h2>Eksport og deling</h2><div class="sub">3MF til Bambu Studio. Chrome kan blokkere direkte deling av 3D-filer.</div>
       <div class="grid2">
-        <button class="btn" id="btnDownload3mf">Last ned valgt plate (.3mf)</button>
-        <button class="btn sec" id="btnShare3mf">Del valgt plate (.3mf)</button>
-        <button class="btn grn" id="btnShareZip">Del alle plater (.zip)</button>
+        <button class="btn" id="btnDownload3mf">Lagre 3MF til Bambu Studio</button>
+        <button class="btn sec" id="btnShare3mf">Del 3MF</button>
+        </div><details><summary>Flere plater og STL</summary><div class="grid2"><button class="btn grn" id="btnShareZip">Del alle plater (.zip)</button>
         <button class="btn sec" id="btnDownloadZip">Last ned alle plater (.zip)</button>
       </div>
       <div class="row">
         <button class="btn sec sm" id="btnDownloadStl">Last ned .stl (enkeltmodell)</button>
-      </div>
+      </div></details>
       <div id="exportStatus" class="status" style="display:none;"></div>
-      <div class="sub">MERK: <b>Del alle plater (.zip)</b> pakker hver byggeplate som sin egen ekte <code>.3mf</code>-fil inni <code>.zip</code>-arkivet.</div>
+      <details><summary>Finn og del nedlastede filer</summary><div>Åpne Chrome → ⋮ → Downloads / Nedlastinger, eller Files → Downloads. Hold inne filen og velg Del → Signal/Gmail. En 3MF skal ikke pakkes ut. En ZIP med flere 3MF-filer kan pakkes ut på PC.</div></details><details><summary>Tidligere eksporter</summary><div id="exportHistory"></div></details>
     </div>
   </section>
 
@@ -290,10 +301,10 @@
         <label>Antall eksemplarer
           <input type="number" id="printCopies" min="1" max="20" step="1" value="1">
         </label>
-        <label>Utskriftsenergi (0–65535)
+        <label>Utskriftsstyrke<select id="printDarkness"><option value="12000">Lys</option><option value="35000">Normal</option><option value="48000">Mørk</option><option value="custom">Egendefinert</option></select></label><label>Utskriftsenergi (0–65535)
           <input type="number" id="btEnergy" min="1000" max="65535" step="500" value="35000">
         </label>
-        <label>BLE-pakkestørrelse (byte)
+        <label>BLE-pakkestørrelse (andre profiler)
           <input type="number" id="btChunkSize" min="20" max="180" step="10" value="20">
         </label>
       </div>
@@ -301,13 +312,13 @@
         <summary>Avanserte skriverinnstillinger & mating</summary>
         <div>
           <div class="grid3">
-            <label>Skrivehodebredde (px)
+            <label>Skrivehodebredde (X6h: 384 px)
               <input type="number" id="btWidthPx" min="192" max="576" step="8" value="384">
             </label>
             <label>Forsinkelse per pakke (ms)
               <input type="number" id="btDelay" min="4" max="120" step="1" value="18">
             </label>
-            <label>Bitrekkefølge
+            <label>Bitrekkefølge (X6h: LSB)
               <select id="btLsbFirst">
                 <option value="1">LSB først (Cat Printer)</option>
                 <option value="0">MSB først</option>
@@ -432,12 +443,19 @@
     </div>
   </section>
   <section id="panel-icons" class="panel">
-    <div class="card"><h2>Egne ikoner</h2><p class="sub">Importer svart-hvite PNG-er eller enkle, selvstendige SVG-er. Ikonene konverteres til 64 × 64 svart-hvitt og lagres med en fast ID. De blir også tilgjengelige i AI-prompten.</p>
+    <div class="card"><h2>Ikonbibliotek</h2>
+      <details><summary>🔒 Standardikoner</summary><div><input type="search" id="standardSearch" placeholder="Søk standardikoner"><div id="standardIconList" class="icon-grid"></div></div></details>
+      <details open><summary>Mine ikoner</summary><div><label>Mappe<select id="customFolderFilter"><option value="">Alle mapper</option></select></label><input id="newIconFolder" placeholder="Navn på ny mappe" maxlength="80"><div class="row"><button class="btn sec sm" id="btnAddIconFolder">+ Ny mappe</button><button class="btn sec sm" id="btnDeleteIconFolder">Slett tom mappe</button></div><div id="customIconList"></div></div></details>
+    </div>
+    <div class="card"><h2>Legg til eget ikon</h2>
+      <label>Velg fil fra mobilen<input type="file" id="iconFile"></label>
+      <div class="row"><button class="btn sec" id="btnIconGallery">Bildegalleri</button><button class="btn sec" id="btnIconCamera">Ta bilde</button><button class="btn sec" id="btnIconPaste">Lim inn bilde</button></div>
+      <input type="file" id="iconGallery" accept="image/*" hidden><input type="file" id="iconCamera" accept="image/*" capture="environment" hidden>
+      <div class="preview-box"><canvas id="iconImportPreview" width="64" height="64"></canvas><span id="iconFileName" class="sub">Ingen fil valgt</span></div>
+      <label>Kontrast<input type="range" min="40" max="240" value="160" id="iconContrast"></label><label class="check-lbl"><input type="checkbox" id="iconInvert"> Inverter svart/hvitt</label><label class="check-lbl"><input type="checkbox" id="iconCrop" checked> Beskjær tomme kanter</label>
       <label>Ikonnavn<input id="customIconName" maxlength="80" placeholder="F.eks. IEC C7 vinklet"></label>
-      <label>Kategori<input id="customIconCategory" maxlength="80" value="Egne"></label><label>Søkeord (kommaseparert)<input id="customIconAliases" maxlength="500"></label>
-      <label>Ikonfil<input type="file" id="iconFile" accept=".svg,.png,image/svg+xml,image/png"></label>
-      <button class="btn" id="btnCustomIcon">Importer ikon</button><div class="status" id="iconStatus" style="display:none"></div>
-      <div id="customIconList"></div>
+      <label>Mappe / kategori<input id="customIconCategory" maxlength="80" value="Egne" list="iconFolders"><datalist id="iconFolders"></datalist></label><label>Søkeord (valgfritt, kommaseparert)<input id="customIconAliases" maxlength="500"></label>
+      <button class="btn" id="btnCustomIcon" disabled>Lagre ikon</button><div class="status" id="iconStatus" style="display:none"></div>
     </div>
     <div class="card"><h2>Ikonpakker</h2><button class="btn sec" id="btnExportIcons">Eksporter egne ikoner (JSON)</button><label>Importer ikonpakke<input type="file" id="iconPackFile" accept=".json,application/json"></label><p class="sub">Full JSON-backup i Innstillinger inneholder også egne ikoner.</p></div>
   </section>
@@ -473,7 +491,7 @@
     <div class="card">
       <h2>Versjon og status</h2>
       <div class="sub">
-        <b>Kabelkort Designer v3.0.0</b> – Uten eksterne biblioteker. Offline etter vellykket lokal hurtiglagring.<br><br>
+        <b>Kabelkort Designer v3.1.0</b> – Uten eksterne biblioteker. Offline etter vellykket lokal hurtiglagring.<br><br>
         <b>Modulær versjon.</b> AI-tekstimport, egne ikoner, beskyttede marger, søkbart bibliotek og eksisterende BLE-/3D-motor. Fysisk utskrift og passform må verifiseres på eget utstyr.</div>
     </div>
   </section>

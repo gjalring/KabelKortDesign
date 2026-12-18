@@ -1,16 +1,16 @@
 // Kabelkort Designer v3.0 – storage/state
 import { OLD_KEYS, STORAGE_KEY, clamp } from '../config.js';
 import { showStatus } from '../ui.js';
-import { exportCustomRegistry, loadCustomRegistry, resolveIcon } from '../icons/registry.js';
+import { ICONS, exportCustomRegistry, loadCustomRegistry, resolveIcon } from '../icons/registry.js';
 import { normalizeMargins } from '../design/margins.js';
 
 export function defaultState() {
     return {
-      theme: 'light', schemaVersion: 3, customIcons: {}, aiPrompt: '', aiOriginalSnapshot: null,
+      theme: 'light', schemaVersion: 3, customIcons: {}, iconFolders:["Egne"], iconFavorites:[], changeHistory:[], exportHistory:[], aiPrompt: '', aiOriginalSnapshot: null,
       design: {
         widthMm: 48.0, margins: {mode:'auto', extra:0.7, top:3, bottom:3, left:3, right:3},
         icon: 'router', iconPos: 'top', iconSize: 56, iconGap: 8, lineGap: 6, padX: 14, padY: 14,
-        borderStyle: 'none', borderWidth: 2, borderPad: 6, heightMode: 'auto', manualHeightMm: 30.5, showCutLines: true, previewBwRaster: true,
+        borderStyle: 'none', borderWidth: 2, borderPad: 6, heightMode: 'auto', manualHeightMm: 30.5, showCutLines: true, previewBwRaster: false,
         lines: [
           { type: 'text', text: 'STRØMFORSYNING', size: 28, weight: '800', font: 'sans', align: 'center' },
           { type: 'divider', thickness: 2, widthPct: 80, style: 'solid', space: 6 },
@@ -21,9 +21,9 @@ export function defaultState() {
         ]
       },
       cad: {
-        autoSize: true, labelX: 30.5, labelY: 48.0, bottomH: 0.8, slotH: 0.4, topH: 0.6,
+        autoSize: true, solidBack: true, labelX: 30.5, labelY: 48.0, bottomH: 0.8, slotH: 0.4, topH: 0.6,
         frameW: 2.5, lipW: 1.8, paperClear: 0.6, velcroW: 9.0, velcroClear: 1.5,
-        loopCount: 2, loopWall: 2.0, loopDepth: 4.0, density: 1.24
+        loopCount: 2, loopPlacement: "ends", loopWall: 2.0, loopDepth: 4.0, density: 1.24
       },
       plate: { mode: 'single', qty: 4, gap: 5, margin: 5, brim: 0, bedX: 256, bedY: 256, nozzle: 0.4, selectedPlateIdx: 0 },
       printer: { widthPx: 384, energy: 35000, chunkSize: 20, delayMs: 18, lsbFirst: true, threshold: 140, copies: 1, feedBefore: 10, feedBetween: 40, feedAfter: 60, calScaleX: 1.0, calScaleY: 1.0 },
@@ -58,7 +58,36 @@ export function defaultState() {
     };
   }
 
+let lastDesign = null;
+export function resetHistoryBaseline(){lastDesign=JSON.stringify({design:runtime.state.design,cad:runtime.state.cad});refreshHistory();}
+export function describeChange(before,after){
+    if(!before||!after)return 'Design oppdatert';
+    const a=before.design,b=after.design;
+    if(a.icon!==b.icon){const label=k=>ICONS[k]?.label||k;return 'Hovedikon: '+label(a.icon)+' → '+label(b.icon);}
+    if(JSON.stringify(a.lines)!==JSON.stringify(b.lines)){
+      if(a.lines.length!==b.lines.length)return b.lines.length>a.lines.length?'Linje lagt til':'Linje fjernet';
+      const i=a.lines.findIndex((v,i)=>JSON.stringify(v)!==JSON.stringify(b.lines[i]));
+      if(i>=0){const old=a.lines[i], cur=b.lines[i]; if(old.icon!==cur.icon)return 'Linje '+(i+1)+': ikon '+(ICONS[old.icon]?.label||'Ingen')+' → '+(ICONS[cur.icon]?.label||'Ingen');if(old.text!==cur.text)return 'Linje '+(i+1)+': '+String(old.text||'').slice(0,45)+' → '+String(cur.text||'').slice(0,45);return 'Linje '+(i+1)+': formatering endret';}
+    }
+    if(JSON.stringify(a.margins)!==JSON.stringify(b.margins))return 'Sikkerhetsmarginer endret';
+    const keys={iconSize:'Ikonstørrelse',iconPos:'Ikonplassering',widthMm:'Etikettbredde',heightMode:'Lengdemodus',manualHeightMm:'Etikettlengde',lineGap:'Linjeavstand',padX:'Sidemarg',padY:'Topp-/bunnmarg',borderStyle:'Ramme',previewBwRaster:'Visningsmodus',showCutLines:'Margvisning'};
+    for(const k of Object.keys(a))if(JSON.stringify(a[k])!==JSON.stringify(b[k]))return (keys[k]||k)+': endret';
+    return 'Holderinnstillinger endret';
+}
+export function refreshHistory(){
+    const h=document.getElementById('historyStatus'),list=document.getElementById('historyList');
+    if(h)h.textContent=runtime.state.changeHistory?.[0]?.text||'Ingen endringer ennå.';
+    if(list)list.textContent=(runtime.state.changeHistory||[]).map(x=>x.time+' – '+x.text).join('\n')||'Ingen registrerte endringer.';
+    const u=document.getElementById('btnUndo'),r=document.getElementById('btnRedo');if(u)u.disabled=!runtime.undoStack.length;if(r)r.disabled=!runtime.redoStack.length;
+}
 export function saveState() {
+    const next=JSON.stringify({design:runtime.state.design,cad:runtime.state.cad});
+    if(lastDesign&&next!==lastDesign){
+      const msg=describeChange(JSON.parse(lastDesign),JSON.parse(next));
+      const entry={text:msg,time:new Date().toLocaleTimeString('no-NO',{hour:'2-digit',minute:'2-digit'})};
+      runtime.state.changeHistory=[entry,...(runtime.state.changeHistory||[])].slice(0,30);
+    }
+    lastDesign=next;refreshHistory();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(runtime.state)); } catch (e) { showStatus('globalErr','Kunne ikke lagre lokalt. Eksporter JSON-backup: '+e.message,'err'); }
   }
 
@@ -91,12 +120,19 @@ export function normalizeDesign(d) {
 
 export function normalizeState(raw) {
     raw=raw&&typeof raw==='object'?raw:{}; const d = defaultState(); loadCustomRegistry(raw.customIcons); const x = {schemaVersion:3, customIcons:exportCustomRegistry(), aiPrompt:String(raw.aiPrompt||'').slice(0,20000), aiOriginalSnapshot:raw.aiOriginalSnapshot?normalizeDesign(raw.aiOriginalSnapshot):null, theme:raw.theme==='dark'?'dark':'light',design:normalizeDesign(raw.design||{}),cad:{...d.cad,...raw.cad},plate:{...d.plate,...raw.plate},printer:{...d.printer,...raw.printer},templates:[]};
+    x.iconFolders=[...new Set(['Egne',...(Array.isArray(raw.iconFolders)?raw.iconFolders:[]).filter(v=>typeof v==='string').map(v=>v.slice(0,80)),...Object.values(x.customIcons).map(v=>v.category)])].slice(0,200);
+    x.iconFavorites=[...new Set((Array.isArray(raw.iconFavorites)?raw.iconFavorites:[]).filter(k=>typeof k==='string'&&Object.hasOwn(ICONS,k)))].slice(0,250);
+    x.changeHistory=(Array.isArray(raw.changeHistory)?raw.changeHistory:[]).filter(v=>v&&typeof v.text==='string').slice(0,30).map(v=>({text:v.text.slice(0,200),time:String(v.time||'').slice(0,30)}));
+    x.exportHistory=(Array.isArray(raw.exportHistory)?raw.exportHistory:[]).filter(v=>v&&typeof v.name==='string').slice(0,30).map(v=>({name:v.name.slice(0,180),time:String(v.time||'').slice(0,60),size:Number(v.size)||0}));
     const ranges={cad:{labelX:[1,512],labelY:[1,512],bottomH:[0.4,5],slotH:[0.2,2],topH:[0.2,3],frameW:[1.2,10],lipW:[0.8,6],paperClear:[0,3],velcroW:[1,100],velcroClear:[0,10],loopCount:[0,4],loopWall:[1.2,6],loopDepth:[2,15],density:[0.8,2.5]},plate:{qty:[1,200],gap:[0,30],margin:[0,30],brim:[0,15],bedX:[100,500],bedY:[100,500],nozzle:[0.2,1],selectedPlateIdx:[0,199]},printer:{widthPx:[192,576],energy:[1000,65535],chunkSize:[20,180],delayMs:[5,100],threshold:[50,230],copies:[1,20],feedBefore:[0,200],feedBetween:[0,200],feedAfter:[0,200],calScaleX:[0.5,2],calScaleY:[0.5,2]}};
     for(const [group, fields] of Object.entries(ranges)) for(const [k,[lo,hi]] of Object.entries(fields)) x[group][k]=clamp(x[group][k],lo,hi,d[group][k]);
     if(!['single','multi_same','mixed'].includes(x.plate.mode)) x.plate.mode='single';
+    x.cad.solidBack=x.cad.solidBack!==false;
+    const loopPlacement=v=>["ends","sides","top","bottom"].includes(v)?v:"ends";
+    x.cad.loopPlacement=loopPlacement(x.cad.loopPlacement);
     x.printer.widthPx=Math.round(x.printer.widthPx/8)*8;
     const list=Array.isArray(raw.templates)?raw.templates:d.templates;
-    x.templates=list.filter(t=>t&&typeof t.name==='string').map((t,i)=>({...t,id:String(t.id||'import_'+i),name:t.name.slice(0,150),category:String(t.category||'').slice(0,150),notes:String(t.notes||'').slice(0,2000),design:normalizeDesign(t.design||t),cad:t.cad?Object.fromEntries(Object.entries(d.cad).map(([k,v])=>[k,k==='autoSize'?!!t.cad[k]:clamp(t.cad[k],...ranges.cad[k],v)])):null,prodQtyLabel:Math.round(clamp(t.prodQtyLabel,0,50,1)),prodQtyHolder:Math.round(clamp(t.prodQtyHolder,0,50,1))}));
+    x.templates=list.filter(t=>t&&typeof t.name==='string').map((t,i)=>({...t,id:String(t.id||'import_'+i),name:t.name.slice(0,150),category:String(t.category||'').slice(0,150),notes:String(t.notes||'').slice(0,2000),design:normalizeDesign(t.design||t),cad:t.cad?Object.fromEntries(Object.entries(d.cad).map(([k,v])=>[k,k==='autoSize'?!!t.cad[k]:k==='solidBack'?t.cad[k]!==false:k==='loopPlacement'?loopPlacement(t.cad[k]):clamp(t.cad[k],...ranges.cad[k],v)])):null,prodQtyLabel:Math.round(clamp(t.prodQtyLabel,0,50,1)),prodQtyHolder:Math.round(clamp(t.prodQtyHolder,0,50,1))}));
     return x;
   }
 

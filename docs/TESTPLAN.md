@@ -15,7 +15,7 @@ I prosjektroten: npm test (Node.js 22+).
 
 ## Utført
 
-- 7 Node-kjernetester bestått.
+- v3.1: 14 Node-tester bestått (11 kjernetester + 3 BLE-mocktester).
 - Alle JS-filer syntakskontrollert og modulene innlastet.
 - Simulert DOM med offscreen-canvas: oppstart, 7 faner, AI-import, 3D-visning, lagring av mal.
 - 48 faktiske svart/hvitt-rasterkombinasjoner: tre marginmoduser, fire ikonposisjoner, fire rammetyper; ingen svart piksel i beskyttet område. Kalibrering X 1.13, Y .91. Symbol-path syntaks sjekket. Dette er canvas-test, ikke Chrome.
@@ -34,3 +34,11 @@ I prosjektroten: npm test (Node.js 22+).
 - Ved feil, ikke masseproduser; behold V2-backup og rull tilbake Git-commit ved behov.
 
 Valgfrie offscreen-tester: installer @napi-rs/canvas midlertidig med npm install --no-save --no-package-lock @napi-rs/canvas og kjør node tests/raster-check.mjs og node tests/smoke-check.mjs. Kun et testverktøy, ingen runtime-avhengighet.
+
+## v3.1 tillegg
+
+- Test Bluetooth med mock: rekkefølge, 384-bit raster, AE02 bufferstatus, stopp og tidsavbrudd. På fysisk X6h: test én etikett, kontroller hele siste linje og mating.
+- Geometri: bekreft hel bakplate fyller midten i Z=0..bottomH, samme ytre mål for samme festevalg og manifold; åpne både hel og åpen variant i Bambu Studio. Test alle fire festeplasseringer med 0–4 hemper, eksakte ytre mål, fri toppglipe og øvre feste under papirbanen. Ved fysisk test sjekk at broleppen ikke siger inn i sporet, og at det tynne øvre festet tåler vanlig bruk. Øk bunnlaget ved behov.
+- Test gamle JSON med og uten solidBack. Bekreft mapper, favoritter, ikonpakker og uendret ID.
+- Mobil: åpne/lukk tekstlinjer, velg stil, bytt ikon, angre. Test visningsknapper og historikk, 3MF-navn og deling fra Files.
+- Importer faktisk PNG fra Downloads, JPG, WebP og enkel SVG; sjekk transparent bakgrunn, beskjæring, kontrast og feilfelt. Prøv galleri, kamera og utklippstavle der tillatt.

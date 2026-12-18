@@ -1,5 +1,19 @@
 # Changelog
 
+## v3.1.0 – mobilbruk, konstruksjon, eksport og skriver, 2026-12-18
+
+- Tydelige overskrifter, tekstlinjer som kan åpnes/lukkes, tekststiler, angre/gjør om med tekst og endringshistorikk.
+- Jevn 2× designvisning, eksakt utskriftsraster, tykkere standardtekst for AI-import og prioritering av linjebryting.
+- Egne mapper, favoritter, generiske runde/firkantede/mini-DIN-symboler og hann/hunn. Eksplisitt rund spesialkontakt i eldre import får riktig ikon.
+- Filvalg uten bildevelgerfilter, galleri/kamera/utklippstavle, forhåndsvisning, kontrast, beskjæring og invertering.
+- Eksportnavn fra modell, model/3mf MIME, eksportlogg og tydelig delingsfallback. Chrome kan blokkere direkte deling av 3MF og ZIP.
+- Hel bakplate som standard i eksisterende bunnlag; åpen ramme kan velges. Gamle maler uten valget får hel bakplate, uten tykkelsesøkning.
+- Smalt toppspor (+X, parallelt med Y), rammelepper på alle fire sider, bakplate og valgbare hemper. Standard kortside topp/bunn, alternativ langsider, bare topp/bunn, 0–4 hemper. Ny stående 2D-visning, beskyttet bunnmarg og topphempe under papirsporet. Gamle maler uten plasseringsvalg bruker ny standard.
+- X6h-protokoll: AE02, BD/AF/BE, blank startlinje, hele rasterpakker, pause/resume, timeout og mer logging.
+- Dokumentasjon og service worker-cache oppdatert.
+
+14 Node-tester, 48 rasterkombinasjoner og simulert DOM bestått. Fysisk test på Pixel/CLK017/Bambu Lab A1 og faktisk Android-delingsmeny gjenstår.
+
 ## v3.0.0 – modulær oppgradering, 2026-12-18
 
 - Beholder V2.1.1 som grunnlag; HTML, CSS og JavaScript delt i native moduler.

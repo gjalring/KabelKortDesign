@@ -19,7 +19,7 @@ export function drawIconSync(ctx, iconKey, x, y, size) {
       }
     } else if(ic.d) {
       ctx.translate(x,y); ctx.scale(size/24,size/24); ctx.strokeStyle='#000';
-      ctx.lineWidth=1.8; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.stroke(new Path2D(ic.d));
+      ctx.lineWidth=2.1; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.stroke(new Path2D(ic.d));
     }
     ctx.restore();
   }
@@ -37,8 +37,8 @@ export function applyBwThreshold(ctx, w, h, thr) {
 
 export function renderLabelCanvas(canvas=$('labelCanvas'), design=runtime.state.design, showGuides=true, cad=runtime.state.cad) {
     const m=measureLabel(design,designWidth(design),cad);
-    canvas.width=m.widthPx;canvas.height=m.heightPx;
-    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,m.widthPx,m.heightPx);
+    const scale=showGuides&&!design.previewBwRaster?2:1;canvas.width=m.widthPx*scale;canvas.height=m.heightPx*scale;canvas.classList?.toggle("smooth",scale>1);
+    const ctx=canvas.getContext('2d');if(scale!==1)ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,m.widthPx,m.heightPx);
     const a=m.safe;
     ctx.save();ctx.beginPath();ctx.rect(a.left,a.top,Math.max(0,m.widthPx-a.left-a.right),Math.max(0,m.heightPx-a.top-a.bottom));ctx.clip();
     if(design.borderStyle!=='none'){

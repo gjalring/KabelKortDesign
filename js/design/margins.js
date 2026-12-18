@@ -8,9 +8,8 @@ export function normalizeMargins(m){
 
 export function protectedMargins(design,cad){
     const m=normalizeMargins(design.margins);
-    // Worst-case position across the full paper clearance; closed end is conservatively
-    // protected as if it had a lip, although current mesh has an end stop.
-    const base={top:num(cad.lipW,1.8)+num(cad.paperClear,.6)/2+m.extra,bottom:1+m.extra,left:num(cad.lipW,1.8)+m.extra,right:num(cad.lipW,1.8)+m.extra};
+    // Both end lips cover the paper; allow clearance and extra margin.
+    const base={top:num(cad.lipW,1.8)+num(cad.paperClear,.6)/2+m.extra,bottom:num(cad.lipW,1.8)+num(cad.paperClear,.6)/2+m.extra,left:num(cad.lipW,1.8)+m.extra,right:num(cad.lipW,1.8)+m.extra};
     if(m.mode==='symmetric'){const same=Math.max(...Object.values(base),m.top);return {top:same,bottom:same,left:same,right:same};}
     if(m.mode==='individual')for(const k of Object.keys(base))base[k]=Math.max(base[k],m[k]);
     return base;

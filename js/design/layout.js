@@ -4,14 +4,14 @@ import { runtime } from '../storage/state.js';
 import { marginPixels } from './margins.js';
 
 export function fitDesign(design,cad,autoLength=true){
-    // Fit without deleting text. Limit font reduction to 14px; if still too wide,
+    // Fit without deleting text. Prefer wrapping; reduce isolated words down to 17px; if still too wide,
     // wrap at whitespace, or leave overflow visible and block export.
     const d=safeClone(design);if(autoLength)d.heightMode='auto';
     for(let attempt=0;attempt<60;attempt++){
       const m=measureLabel(d,designWidth(d),cad);
       if(!m.overflow)break;
       let changed=false;
-      d.lines.forEach((ln,i)=>{const z=m.metrics[i];if(ln.type==='text'&&z.tw+z.iw+z.gap>m.availW&&ln.size>14){ln.size=Math.max(14,ln.size-1);changed=true;}});
+      d.lines.forEach((ln,i)=>{const z=m.metrics[i];if(ln.type==='text'&&z.tw+z.iw+z.gap>m.availW&&ln.size>17&&(()=>{const ctx=document.createElement('canvas').getContext('2d');ctx.font=fontCss(ln);return String(ln.text).split(/\s+/).some(w=>ctx.measureText(w).width>m.availW-z.iw-z.gap-4);})()){ln.size=Math.max(17,ln.size-1);changed=true;}});
       if(!changed)break;
     }
     const m=measureLabel(d,designWidth(d),cad);

@@ -1,14 +1,14 @@
 // Kabelkort Designer v3.0 – ui
 import { $, clamp, num, safeClone } from './config.js';
-import { defaultState, normalizeState, pushUndo, runtime, saveState } from './storage/state.js';
+import { defaultState, normalizeState, pushUndo, runtime, saveState, resetHistoryBaseline } from './storage/state.js';
 import { renderLabelCanvas } from './design/renderer.js';
 import { renderCadAll } from './cad/preview.js';
 import { renderLibrary } from './library/templates.js';
 import { bindNewFeatures, refreshAI } from './ai/controller.js';
 import { renderCustomIcons } from './icons/custom.js';
 import { syncMarginInputs } from './design/margins.js';
-import { renderIconGrid, renderLinesEditor } from './design/editor.js';
-import { downloadBlob, shareOrDownload } from './export/share.js';
+import { renderIconGrid, renderLinesEditor, setLinesOpen, toggleFavorite } from './design/editor.js';
+import { downloadBlob, shareOrDownload, designFilename, renderExportHistory } from './export/share.js';
 import { btConnect, logBt, printCanvas, printerWidth, setBtStatus } from './printer/bluetooth.js';
 import { packPlates } from './cad/packing.js';
 import { build3mfBlobForPlaced, buildAllPlatesZip, buildStlBlob, checkedPack } from './export/models.js';
@@ -25,9 +25,9 @@ export function showStatus(elId, msg, cls = '') {
 export function switchTab(name) {
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
-    if (name === 'cad') { if (runtime.state.cad.autoSize) renderLabelCanvas(); renderCadAll(); }
+    if (name === 'cad') { renderExportHistory(); if (runtime.state.cad.autoSize) renderLabelCanvas(); renderCadAll(); }
     if (name === 'library') renderLibrary();
-    if (name === 'design') renderLabelCanvas();
+    if (name === 'design') {renderIconGrid();renderLabelCanvas();}
     if (name === 'ai') refreshAI();
     if (name === 'icons') renderCustomIcons();
   }
@@ -46,19 +46,27 @@ export function syncInputsFromState() {
     $('heightMode').value = d.heightMode; $('manualHeightMm').value = d.manualHeightMm;
     $('showCutLines').checked = !!d.showCutLines;
     $('previewBwRaster').checked = !!d.previewBwRaster;
-    $('cadAutoSize').checked = !!c.autoSize; $('cadLabelX').value = c.labelX; $('cadLabelY').value = c.labelY;
+    $('cadAutoSize').checked = !!c.autoSize; $('cadSolidBack').checked=c.solidBack!==false; $('cadLabelX').value = c.labelX; $('cadLabelY').value = c.labelY;
     $('cadBottomH').value = c.bottomH; $('cadSlotH').value = c.slotH; $('cadTopH').value = c.topH; $('cadFrameW').value = c.frameW; $('cadLipW').value = c.lipW; $('cadPaperClear').value = c.paperClear;
-    $('cadVelcroW').value = c.velcroW; $('cadVelcroClear').value = c.velcroClear; $('cadLoopCount').value = c.loopCount; $('cadLoopWall').value = c.loopWall; $('cadLoopDepth').value = c.loopDepth; $('cadDensity').value = c.density;
+    $('cadVelcroW').value = c.velcroW; $('cadVelcroClear').value = c.velcroClear; $('cadLoopCount').value = c.loopCount; $('cadLoopPlacement').value=c.loopPlacement; $('cadLoopWall').value = c.loopWall; $('cadLoopDepth').value = c.loopDepth; $('cadDensity').value = c.density;
     $('plateMode').value = p.mode; $('plateQty').value = p.qty; $('plateGap').value = p.gap; $('plateMargin').value = p.margin; $('plateBrim').value = p.brim;
     $('setBedX').value = p.bedX; $('setBedY').value = p.bedY; $('setNozzle').value = p.nozzle;
     $('printCopies').value = pr.copies; $('btEnergy').value = pr.energy; $('btChunkSize').value = num(pr.chunkSize, 20); $('btDelay').value = pr.delayMs;
-    $('btWidthPx').value = pr.widthPx; $('btLsbFirst').value = pr.lsbFirst ? '1' : '0'; $('btThreshold').value = pr.threshold;
+    $('printDarkness').value=[12000,35000,48000].includes(pr.energy)?String(pr.energy):'custom';$('btWidthPx').value = pr.widthPx; $('btLsbFirst').value = pr.lsbFirst ? '1' : '0'; $('btThreshold').value = pr.threshold;
     $('feedBefore').value = pr.feedBefore; $('feedBetween').value = pr.feedBetween; $('feedAfter').value = pr.feedAfter;
     $('calInfo').textContent = `Aktiv kalibrering: X-faktor ${num(pr.calScaleX, 1).toFixed(4)} | Y-faktor ${num(pr.calScaleY, 1).toFixed(4)}`;
   }
 
 export function bindEvents() {
     bindNewFeatures();
+    $('btnDesignView').onclick=()=>{if(runtime.state.design.previewBwRaster){pushUndo();runtime.state.design.previewBwRaster=false;syncInputsFromState();renderLabelCanvas();saveState();}};
+    $('btnRasterView').onclick=()=>{if(!runtime.state.design.previewBwRaster){pushUndo();runtime.state.design.previewBwRaster=true;syncInputsFromState();renderLabelCanvas();saveState();}};
+    $('btnHistory').onclick=()=>{$('historyDetails').open=!$('historyDetails').open;};
+    $('btnOpenLines').onclick=()=>setLinesOpen(true);$('btnCloseLines').onclick=()=>setLinesOpen(false);
+    $('btnBackPreview').onclick=()=>$('labelCanvas').scrollIntoView?.({block:'center',behavior:'smooth'});
+    $('iconScope').onchange=renderIconGrid;$('btnFavoriteSelected').onclick=()=>toggleFavorite(runtime.state.design.icon);
+    $('printDarkness').onchange=()=>{if($('printDarkness').value==='custom')return;runtime.state.printer.energy=Number($('printDarkness').value);$('btEnergy').value=runtime.state.printer.energy;saveState();};
+
     document.querySelectorAll('.tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
     $('btnTheme').onclick = () => { runtime.state.theme = runtime.state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); if ($('panel-cad').classList.contains('active')) renderCadAll(); };
     $('btnUndo').onclick = () => { if (!runtime.undoStack.length) return; runtime.redoStack.push(JSON.stringify({ design: runtime.state.design, cad: runtime.state.cad })); const s = JSON.parse(runtime.undoStack.pop()); runtime.state.design = s.design; runtime.state.cad = s.cad; syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); saveState(); };
@@ -73,15 +81,15 @@ export function bindEvents() {
     $('btnAddText').onclick = () => { pushUndo(); runtime.state.design.lines.push({ type: 'text', text: 'Ny tekst', size: 20, weight: '600', font: 'sans', align: 'center' }); renderLinesEditor(); renderLabelCanvas(); saveState(); };
     $('btnAddSpacer').onclick = () => { pushUndo(); runtime.state.design.lines.push({ type: 'spacer', height: 10 }); renderLinesEditor(); renderLabelCanvas(); saveState(); };
     $('btnAddDivider').onclick = () => { pushUndo(); runtime.state.design.lines.push({ type: 'divider', thickness: 2, widthPct: 80, style: 'solid', space: 6 }); renderLinesEditor(); renderLabelCanvas(); saveState(); };
-    $('btnDownloadPng').onclick = () => { const c = document.createElement('canvas'); const m=renderLabelCanvas(c, runtime.state.design, false); if(m.overflow)return showStatus('quickStatus','Tilpass innholdet før eksport.','err'); c.toBlob(b => downloadBlob(b, 'kabelkort.png'), 'image/png'); };
+    $('btnDownloadPng').onclick = () => { const c = document.createElement('canvas'); const m=renderLabelCanvas(c, runtime.state.design, false); if(m.overflow)return showStatus('quickStatus','Tilpass innholdet før eksport.','err'); c.toBlob(b => downloadBlob(b, designFilename('png')), 'image/png'); };
     $('btnQuickPrint').onclick = async () => { const c = document.createElement('canvas'); const m=renderLabelCanvas(c, runtime.state.design, false); if(m.overflow){showStatus('quickStatus','Innholdet får ikke plass i etiketten. Juster designet.','err');return;} await printCanvas(c, Math.round(clamp(runtime.state.printer.copies,1,20,1))); };
     $('btnGo3D').onclick = () => switchTab('cad');
     $('btnSaveTplQuick').onclick = () => { switchTab('library'); $('tplName').focus(); };
 
     const bindC = (id, key, isNum = true, isChk = false) => { $(id).addEventListener(isChk ? 'change' : 'input', () => { pushUndo(); runtime.state.cad[key] = isChk ? $(id).checked : isNum ? clamp($(id).value,num($(id).min,-100000),num($(id).max,100000),num($(id).value,0)) : $(id).value; if(key==='labelX'||key==='labelY'){runtime.state.cad.autoSize=false;$('cadAutoSize').checked=false;} renderLabelCanvas(); saveState(); renderCadAll(); }); };
-    bindC('cadAutoSize', 'autoSize', false, true); bindC('cadLabelX', 'labelX'); bindC('cadLabelY', 'labelY');
+    bindC('cadAutoSize', 'autoSize', false, true);bindC('cadSolidBack','solidBack',false,true); bindC('cadLabelX', 'labelX'); bindC('cadLabelY', 'labelY');
     bindC('cadBottomH', 'bottomH'); bindC('cadSlotH', 'slotH'); bindC('cadTopH', 'topH'); bindC('cadFrameW', 'frameW'); bindC('cadLipW', 'lipW'); bindC('cadPaperClear', 'paperClear');
-    bindC('cadVelcroW', 'velcroW'); bindC('cadVelcroClear', 'velcroClear'); bindC('cadLoopCount', 'loopCount'); bindC('cadLoopWall', 'loopWall'); bindC('cadLoopDepth', 'loopDepth'); bindC('cadDensity', 'density');
+    bindC('cadVelcroW', 'velcroW'); bindC('cadVelcroClear', 'velcroClear'); bindC('cadLoopCount', 'loopCount'); bindC('cadLoopPlacement','loopPlacement',false); bindC('cadLoopWall', 'loopWall'); bindC('cadLoopDepth', 'loopDepth'); bindC('cadDensity', 'density');
 
     const bindP = (id, key, isNum = true) => { $(id).addEventListener($(id).tagName === 'SELECT' ? 'change' : 'input', () => { runtime.state.plate[key] = isNum ? clamp($(id).value,num($(id).min,-100000),num($(id).max,100000),num($(id).value,0)) : $(id).value; saveState(); renderCadAll(); }); };
     bindP('plateMode', 'mode', false); bindP('plateQty', 'qty'); bindP('plateGap', 'gap'); bindP('plateMargin', 'margin'); bindP('plateBrim', 'brim'); bindP('plateSelect', 'selectedPlateIdx'); bindP('setBedX', 'bedX'); bindP('setBedY', 'bedY'); bindP('setNozzle', 'nozzle');
@@ -115,16 +123,16 @@ export function bindEvents() {
     cc.addEventListener('touchend', () => { runtime.lastPinchDist = null; });
     cc.addEventListener('wheel', e => { if (runtime.cadViewMode !== '3d') return; e.preventDefault(); runtime.cam.zoom = Math.max(0.4, Math.min(3.0, runtime.cam.zoom * (e.deltaY > 0 ? 0.9 : 1.1))); renderCadAll(); }, { passive: false });
 
-    $('btnDownload3mf').onclick = () => { const { plates } = checkedPack(); downloadBlob(build3mfBlobForPlaced(plates[runtime.state.plate.selectedPlateIdx] || []), `kabelkort_plate${runtime.state.plate.selectedPlateIdx + 1}.3mf`); };
-    $('btnShare3mf').onclick = () => { const { plates } = checkedPack(); shareOrDownload(build3mfBlobForPlaced(plates[runtime.state.plate.selectedPlateIdx] || []), `kabelkort_plate${runtime.state.plate.selectedPlateIdx + 1}.3mf`, 'model/3mf', 'Kabelkort 3MF'); };
-    $('btnShareZip').onclick = () => shareOrDownload(buildAllPlatesZip(), 'kabelkort_alle_plater.zip', 'application/zip', 'Kabelkort alle plater (ZIP)');
-    $('btnDownloadZip').onclick = () => downloadBlob(buildAllPlatesZip(), 'kabelkort_alle_plater.zip');
-    $('btnDownloadStl').onclick = () => downloadBlob(buildStlBlob(), 'kabelkort.stl');
+    $('btnDownload3mf').onclick = () => { const { plates } = checkedPack(); downloadBlob(build3mfBlobForPlaced(plates[runtime.state.plate.selectedPlateIdx] || []), designFilename('3mf','_plate'+(runtime.state.plate.selectedPlateIdx+1))); };
+    $('btnShare3mf').onclick = () => { const { plates } = checkedPack(); shareOrDownload(build3mfBlobForPlaced(plates[runtime.state.plate.selectedPlateIdx] || []), designFilename('3mf','_plate'+(runtime.state.plate.selectedPlateIdx+1)), 'model/3mf', 'Kabelkort 3MF'); };
+    $('btnShareZip').onclick = () => shareOrDownload(buildAllPlatesZip(), designFilename('zip','_alle_plater'), 'application/zip', 'Kabelkort alle plater (ZIP)');
+    $('btnDownloadZip').onclick = () => downloadBlob(buildAllPlatesZip(), designFilename('zip','_alle_plater'));
+    $('btnDownloadStl').onclick = () => downloadBlob(buildStlBlob(), designFilename('stl'));
     for(const id of ['btnDownload3mf','btnShare3mf','btnShareZip','btnDownloadZip','btnDownloadStl']) {
       const fn=$(id).onclick; $(id).onclick=()=>{try{const p=fn(); if(p?.catch) p.catch(e=>showStatus('exportStatus',e.message,'err'));}catch(e){showStatus('exportStatus',e.message,'err');}};
     }
 
-    const bindPr = (id, key, isBool = false) => { $(id).addEventListener($(id).tagName === 'SELECT' ? 'change' : 'input', () => { runtime.state.printer[key] = isBool ? ($(id).value === '1') : clamp($(id).value,num($(id).min,0),num($(id).max,65535),num($(id).value,0)); saveState(); if (key === 'threshold' || key==='widthPx') renderLabelCanvas(); }); };
+    const bindPr = (id, key, isBool = false) => { $(id).addEventListener($(id).tagName === 'SELECT' ? 'change' : 'input', () => { runtime.state.printer[key] = isBool ? ($(id).value === '1') : clamp($(id).value,num($(id).min,0),num($(id).max,65535),num($(id).value,0)); if(key==='energy')$('printDarkness').value=[12000,35000,48000].includes(runtime.state.printer.energy)?String(runtime.state.printer.energy):'custom'; saveState(); if (key === 'threshold' || key==='widthPx') renderLabelCanvas(); }); };
     bindPr('printCopies', 'copies'); bindPr('btEnergy', 'energy'); bindPr('btChunkSize', 'chunkSize'); bindPr('btDelay', 'delayMs'); bindPr('btWidthPx', 'widthPx'); bindPr('btLsbFirst', 'lsbFirst', true); bindPr('btThreshold', 'threshold');
     bindPr('feedBefore', 'feedBefore'); bindPr('feedBetween', 'feedBetween'); bindPr('feedAfter', 'feedAfter');
     $('btnBtConnect').onclick = () => btConnect();
@@ -179,7 +187,7 @@ export function bindEvents() {
         if(!Array.isArray(parsed) && !Array.isArray(parsed.templates)) throw new Error('Filen mangler malbibliotek.');
         if(!confirm('Gjenopprette sikkerhetskopien? Nåværende innstillinger og maler erstattes.')) {e.target.value='';return;}
         runtime.state=normalizeState(Array.isArray(parsed)?{...defaultState(),templates:parsed}:parsed);
-        runtime.undoStack=[];runtime.redoStack=[];
+        runtime.undoStack=[];runtime.redoStack=[];resetHistoryBaseline();
         applyTheme(); syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); renderLibrary(); saveState();
         showStatus('settingsStatus', 'Full sikkerhetskopi gjenopprettet!', 'ok');
       } catch (err) { loadCustomRegistry(runtime.state.customIcons); showStatus('settingsStatus', 'Import feilet: ' + err.message, 'err'); }
@@ -187,7 +195,7 @@ export function bindEvents() {
     };
     $('btnFactoryReset').onclick = () => {
       if (confirm('Tilbakestille alle innstillinger og maler til standard?')) {
-        loadCustomRegistry({}); runtime.state = defaultState(); runtime.undoStack=[]; runtime.redoStack=[]; saveState();
+        loadCustomRegistry({}); runtime.state = defaultState(); runtime.undoStack=[]; runtime.redoStack=[]; resetHistoryBaseline(); saveState();
         applyTheme(); syncInputsFromState(); renderIconGrid(); renderLinesEditor(); renderLabelCanvas(); renderLibrary();
         showStatus('settingsStatus', 'Tilbakestilt til standardverdier.', 'ok');
       }

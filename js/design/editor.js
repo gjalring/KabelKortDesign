@@ -6,24 +6,26 @@ import { drawIconSync, renderLabelCanvas } from './renderer.js';
 
 export function renderIconGrid() {
     const grid=$('iconGrid');grid.replaceChildren();
-    const q=$('iconSearch').value.toLowerCase();
-    Object.entries(ICONS).filter(([key,val])=>key==='none'||[key,val.label,val.category,...(val.aliases||[])].join(' ').toLowerCase().includes(q)).forEach(([key,val])=>{
+    const q=$('iconSearch').value.toLowerCase(), scope=$('iconScope').value||'all'; const fav=runtime.state.iconFavorites||[];
+    Object.entries(ICONS).filter(([key,val])=>(scope==='all'||scope==='standard'&&!key.startsWith('custom_')||scope==='custom'&&key.startsWith('custom_')||scope==='favorite'&&fav.includes(key))&&(key==='none'||[key,val.label,val.category,...(val.aliases||[])].join(' ').toLowerCase().includes(q))).forEach(([key,val])=>{
       const btn=document.createElement('button');btn.type='button';btn.className='icon-item'+(runtime.state.design.icon===key?' active':'');
       const c=document.createElement('canvas');c.width=c.height=32;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,32,32);drawIconSync(ctx,key,2,2,28);
-      const name=document.createElement('span');name.textContent=val.label;btn.append(c,name);
-      btn.onclick=()=>{pushUndo();runtime.state.design.icon=key;renderIconGrid();renderLabelCanvas();saveState();};grid.append(btn);
-    });$('iconSelectedName').textContent=(ICONS[runtime.state.design.icon]||ICONS.none).label;
+      const name=document.createElement('span');name.textContent=(fav.includes(key)?'★ ':'')+val.label;btn.append(c,name);
+      btn.onclick=()=>{if(runtime.state.design.icon===key)return;pushUndo();runtime.state.design.icon=key;renderIconGrid();renderLabelCanvas();saveState();};grid.append(btn);
+    });$('iconSelectedName').textContent=(ICONS[runtime.state.design.icon]||ICONS.none).label;$('btnFavoriteSelected').textContent=fav.includes(runtime.state.design.icon)?'★ Fjern favoritt':'☆ Legg til favoritt';
   }
 
 export function renderLinesEditor() {
     const list = $('linesList'); list.innerHTML = '';
     (runtime.state.design.lines || []).forEach((ln, idx) => {
-      const div = document.createElement('div'); div.className = 'line-item';
+      const outer = document.createElement('details');outer.className='line-item';primaryOpen(outer,idx);const summary=document.createElement('summary');const preview=document.createElement('span');preview.className='line-preview';const div = document.createElement('div');
       const title = ln.type === 'spacer' ? 'Opphold' : ln.type === 'divider' ? 'Skillelinje' : `Tekstlinje ${idx + 1}`;
+      summary.textContent=title.toUpperCase();preview.textContent=ln.type==='text'?ln.text:ln.type==='divider'?'Skillelinje':(ln.height||0)+' px';summary.append(preview);outer.append(summary,div);
+      outer.ontoggle=()=>{if(outer.open&&!bulk){openIdx=idx;for(const item of list.children)if(item!==outer)item.open=false;}else if(!outer.open&&openIdx===idx)openIdx=-1;};
       div.innerHTML = `<div class="line-hdr"><span>${title}</span><div class="row" style="gap:4px;"><button type="button" class="btn sec sm" data-act="up">↑</button><button type="button" class="btn sec sm" data-act="dn">↓</button><button type="button" class="btn sec sm" data-act="dup">⧉</button><button type="button" class="btn red sm" data-act="del">✕</button></div></div>`;
       div.querySelectorAll('button[data-act]').forEach(b => {
         b.onclick = () => {
-          pushUndo(); const act = b.dataset.act;
+          const act = b.dataset.act; if(act==='del'&&!confirm('Slette '+title.toLowerCase()+'?'))return; if(act==='up'&&idx===0||act==='dn'&&idx===runtime.state.design.lines.length-1)return; pushUndo();
           if (act === 'up' && idx > 0) [runtime.state.design.lines[idx - 1], runtime.state.design.lines[idx]] = [runtime.state.design.lines[idx], runtime.state.design.lines[idx - 1]];
           else if (act === 'dn' && idx < runtime.state.design.lines.length - 1) [runtime.state.design.lines[idx + 1], runtime.state.design.lines[idx]] = [runtime.state.design.lines[idx], runtime.state.design.lines[idx + 1]];
           else if (act === 'dup') runtime.state.design.lines.splice(idx + 1, 0, safeClone(ln));
@@ -48,8 +50,12 @@ export function renderLinesEditor() {
       } else {
         const txt = document.createElement('input'); txt.type = 'text'; txt.value = ln.text || ''; txt.placeholder = 'Skriv tekst...';
         txt.onfocus = () => pushUndo();
-        txt.oninput = () => { ln.text = txt.value; renderLabelCanvas(); saveState(); };
+        txt.oninput = () => { ln.text = txt.value; preview.textContent=ln.text; renderLabelCanvas(); saveState(); };
         div.appendChild(txt);
+        const preset=document.createElement('select');preset.add(new Option('Velg tekststil …',''));for(const [v,l] of [['28|800','Hovedoverskrift'],['24|700','Undertittel'],['30|800','Stor fet'],['22|700','Fet'],['20|600','Normal tydelig'],['17|600','Liten tydelig']])preset.add(new Option(l,v));
+        preset.onchange=()=>{if(!preset.value)return;pushUndo();const [sz,w]=preset.value.split('|');ln.size=Number(sz);ln.weight=w;renderLinesEditor();renderLabelCanvas();saveState();};
+        const pl=document.createElement('label');pl.textContent='Tekststil';pl.append(preset);div.append(pl);
+        const uppercase=document.createElement('button');uppercase.className='btn sec sm';uppercase.textContent='STORE BOKSTAVER';uppercase.onclick=()=>{pushUndo();ln.text=ln.text.toLocaleUpperCase('no');renderLinesEditor();renderLabelCanvas();saveState();};div.append(uppercase);
         const g = document.createElement('div'); g.className = 'grid3';
         g.innerHTML = `<label>Str. (px)<input type="number" min="8" max="64" value="${num(ln.size, 20)}"></label><label>Font<select><option value="sans" ${ln.font==='sans'?'selected':''}>Sans</option><option value="serif" ${ln.font==='serif'?'selected':''}>Serif</option><option value="mono" ${ln.font==='mono'?'selected':''}>Mono</option></select></label><label>Just./Vekt<select><option value="left|400" ${ln.align==='left'&&ln.weight==='400'?'selected':''}>Venstre normal</option><option value="left|700" ${ln.align==='left'&&ln.weight==='700'?'selected':''}>Venstre fet</option><option value="center|400" ${ln.align==='center'&&ln.weight==='400'?'selected':''}>Midt normal</option><option value="center|600" ${ln.align==='center'&&ln.weight==='600'?'selected':''}>Midt semi</option><option value="center|700" ${ln.align==='center'&&ln.weight==='700'?'selected':''}>Midt fet</option><option value="center|800" ${ln.align==='center'&&ln.weight==='800'?'selected':''}>Midt x-fet</option><option value="right|700" ${ln.align==='right'&&ln.weight==='700'?'selected':''}>Høyre fet</option></select></label>`;
         const [szI, fnS, awS] = g.querySelectorAll('input,select');
@@ -66,6 +72,11 @@ export function renderLinesEditor() {
         for(const [label,el] of [['Linjeikon',select],['Ikon (px)',is],['Justering',align]]){const l=document.createElement('label');l.textContent=label;l.append(el);controls.append(l);}
         div.append(controls);
       }
-      list.appendChild(div);
+      list.appendChild(outer);
     });
   }
+
+let openIdx=-1,bulk=false;
+function primaryOpen(outer,idx){outer.open=openIdx===idx||bulk;}
+export function setLinesOpen(all){bulk=all;openIdx=-1;for(const el of $('linesList').children)el.open=all;}
+export function toggleFavorite(key){if(key==='none'||!ICONS[key])return;const arr=runtime.state.iconFavorites||[];runtime.state.iconFavorites=arr.includes(key)?arr.filter(k=>k!==key):[...arr,key];saveState();renderIconGrid();}

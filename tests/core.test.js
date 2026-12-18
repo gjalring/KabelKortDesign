@@ -59,3 +59,49 @@ test('literal DOM IDs and precache files exist',()=>{
  function files(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(f=>f.isDirectory()?files(new URL(f.name+'/',dir)):[new URL(f.name,dir)]);}
  for(const f of files(new URL('../js/',import.meta.url)))if(f.pathname.endsWith('.js'))for(const m of readFileSync(f,'utf8').matchAll(/\$\(['"]([^'"]+)['"]\)/g))assert(ids.includes(m[1]),f.pathname+': '+m[1]);
 });
+test('round and square connector IDs differ; old imports retain semantics or use explicit shape',()=>{
+ const base=defaultState().design;
+ assert.notEqual(ICONS.round_4_male.d,ICONS.square_4_male.d);
+ assert.notEqual(ICONS.round_4_male.d,ICONS.round_4_female.d);
+ const r=parseLabelText('[KABELKORT]\nKONTAKT: special4 | Ut: 4-pinners rund hannplugg\n[/KABELKORT]',base);
+ assert.equal(r.design.lines[0].icon,'round_4_male');assert(buildPrompt().includes('round_4_male'));
+ const old=normalizeState({...defaultState(),iconFolders:['Verksted'],iconFavorites:['round_4_male'],changeHistory:[{text:'Endret',time:'12:00'}]});
+ assert(old.iconFolders.includes('Verksted'));assert.deepEqual(old.iconFavorites,['round_4_male']);assert.equal(old.changeHistory[0].text,'Endret');
+});
+test('3MF MIME and safe export names',async()=>{
+ const {safeFilename,designFilename}=await import('../js/export/share.js');
+ assert.equal(safeFilename('A/B:C'),'A_B_C');runtime.state=defaultState();
+ assert.match(designFilename('3mf'),/GL0402\.3mf$/);
+ const mesh=generateHolderMesh(runtime.state.cad),plate=[{meshIdx:0,name:'test',mesh,rot:0,x:10,y:10}];
+ assert.equal(build3mfBlobForPlaced(plate).type,'model/3mf');
+});
+test('solid back fills label underside, retains external dimensions and manifold',()=>{
+ const c=defaultState().cad, back=generateHolderMesh({...c,solidBack:true}),open=generateHolderMesh({...c,solidBack:false});
+ assert.equal(back.geom.outerX,open.geom.outerX);assert.equal(back.geom.outerY,open.geom.outerY);assert.equal(back.geom.totalH,open.geom.totalH);
+ assert(back.volumeMm3>open.volumeMm3);assert.equal(validateHolder(back).errors.length,0);
+ const g=back.geom,x=g.offsetX+g.frameW+g.slotInnerX/2,y=g.offsetY+g.frameOuterY/2;
+ assert(back.boxes.some(b=>b[0]<x&&x<b[1]&&b[2]<y&&y<b[3]&&b[4]===0&&b[5]===g.bottomH));
+ assert(!open.boxes.some(b=>b[0]<x&&x<b[1]&&b[2]<y&&y<b[3]&&b[4]===0&&b[5]===g.bottomH));
+ assert.equal(normalizeState({...defaultState(),cad:{...c,solidBack:false}}).cad.solidBack,false);
+});
+test('upright holder: exact insertion slit, full backing and selectable ear positions',()=>{
+ const c=defaultState().cad;
+ for(const placement of ['ends','sides','top','bottom'])for(let count=0;count<=4;count++){
+  const m=generateHolderMesh({...c,labelY:80,labelX:80,loopPlacement:placement,loopCount:count});
+  const g=m.geom;assert.equal(validateHolder(m).errors.length,0,placement+count);
+  assert.equal(m.nonManifoldEdges,0);assert.equal(m.nonManifoldVertices,0);
+  for(let d=0;d<3;d++){const axis=m.vertices.map(v=>v[d]);assert.equal(Math.min(...axis),0);assert(Math.abs(Math.max(...axis)-[g.outerX,g.outerY,g.totalH][d])<0.0001);}
+  const edge=g.offsetX+g.bodyX,y=g.offsetY+g.frameOuterY/2;
+  const has=(x,y,z)=>m.boxes.some(b=>b[0]<=x&&x<=b[1]&&b[2]<=y&&y<=b[3]&&b[4]<z&&z<b[5]);
+  assert(has(edge-.1,y,g.z1/2),'entry sill');
+  assert(has(edge-.1,y,(g.z2+g.z3)/2),'entry upper rim');
+  for(let dy=0.1;dy<g.slotInnerY;dy+=.5)
+   assert(!has(edge-.1,g.offsetY+g.frameW+dy,(g.z1+g.z2)/2),'paper slit clear');
+  if(!g.onSides&&g.loopsPos)for(let dy=0;dy<g.frameOuterY;dy+=.5)
+   assert(!has(edge+g.loopDepth/2,g.offsetY+dy,(g.z1+g.z2)/2),'top ears below paper path');
+ }
+ const base=generateHolderMesh(c).geom;assert.equal(base.loopPlacement,'ends');assert.equal(base.outerX,base.bodyX+2*base.loopDepth);assert.equal(base.outerY,base.frameOuterY);
+ const single=generateHolderMesh({...c,loopCount:1,loopPlacement:'top'}).geom;assert.equal(single.loopsNeg,0);assert.equal(single.loopsPos,1);
+ const migrated=normalizeState({...defaultState(),cad:{...c,loopPlacement:'sides'},templates:[{name:'old',design:defaultState().design,cad:{labelX:40,labelY:48}}]});
+ assert.equal(migrated.cad.loopPlacement,'sides');assert.equal(migrated.templates[0].cad.loopPlacement,'ends');
+});

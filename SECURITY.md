@@ -7,3 +7,5 @@ Importert etiketttekst behandles som data. Egne SVG-er begrenses til enkle eleme
 Appen kan ikke verifisere elektrisk kompatibilitet, firmware eller fysisk holderpassform. Sjekk identifikasjon og tekniske data før tilkobling av utstyr.
 
 Rapporter problemer til prosjekteieren i GitHub. Ikke legg ut JSON-backup med private data i en offentlig issue.
+
+Filimport bruker dekoding og rasterisering, ikke kjørbar SVG. Blokkerte filtyper i Web Share kamufleres ikke. Ekstern deling og klippebord krever nettleserens tillatelse. Endrings- og eksporthistorikk lagres lokalt; sletting av nettstedslagring fjerner data.

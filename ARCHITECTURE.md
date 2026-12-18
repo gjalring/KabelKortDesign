@@ -26,7 +26,7 @@ Statisk HTML + CSS + native ES-moduler. Ingen runtime-biblioteker, byggesteg, ba
 - aiPrompt lagrer brukerens instruksjonsdel. buildPrompt legger alltid til gjeldende språk og ikonliste. aiOriginalSnapshot er en kopi av designet etter import og eventuell tilpasning.
 - V3 har egen localStorage-nøkkel, med lesemigrering fra V2.1/V2/V1. Full JSON-backup inkluderer disse feltene. V2-data beholdes. Ingen kabelbilder lagres.
 - Auto CAD-dimensjoner hentes fra beregnet fysisk etikett, ikke nominelle inputmål. Direkte 3MF av lagret mal bruker lagret CAD-snapshot; ved åpning med auto aktiv kan modellen justeres til aktuell kalibrering.
-- Printerens X er papirbredde, Y papirretning. Holderens X er etikettlengde, Y bredde. Marginene konverteres med ceil(mm * 8 / kalibreringsfaktor). Individuelle/symmetriske marginer er minima, ikke tillatelse til å overstyre fysisk leppe. Toppen bruker konservativ ende-beskyttelse; passform må fysisk sjekkes.
+- Printerens X er papirbredde, Y papirretning. Holderens X er etikettlengde, Y bredde. Marginene konverteres med ceil(mm * 8 / kalibreringsfaktor). Individuelle/symmetriske marginer er minima, ikke tillatelse til å overstyre fysisk leppe. Begge ender bruker konservativ ende-beskyttelse; passform må fysisk sjekkes.
 - Layout klippes innenfor beskyttet felt, mens overflow varsles og blokkerer PNG/etikettutskrift. Hjelpefelt tegnes bare etter rasterisering i forhåndsvisning.
 - 3MF bruker mm, ytre flater fra union av aksejusterte celler, separate build items, 0/90 graders plassering. Slicerinnstillinger inngår ikke.
 
@@ -41,3 +41,12 @@ Endre js/ai/parser.js og js/ai/prompt.js sammen. Behold gamle kommandoer og alia
 ## Versjoner og deploy
 
 Ved release: oppdater badge, README, package.json, CHANGELOG og CACHE i service-worker.js. Legg nye runtime-filer i FILES i service worker. Den venter til gamle faner er lukket før aktivering. Kjør testene, fysisk sjekk relevante funksjoner og behold Git-commit/JSON-backup.
+
+## v3.1 – UX/ikoner/eksport/BLE
+
+- Lagringsnøkkel og schemaVersion beholdt. Nye valg: iconFolders, iconFavorites, changeHistory, exportHistory, cad.solidBack, cad.loopPlacement. Gamle CAD-snapshot uten bakplatevalg får hel bakplate; false bevares.
+- Mapper er kategorier i ikonregisteret, tomme mapper i state. Favoritter refererer stabile ID-er. Egen ikonpakke inkluderer begge; full JSON inkluderer all state.
+- Endringslogg er begrenset tekstmetadata; angrestakk inneholder design/CAD i RAM, 50 trinn. Gjenoppretting av AI-forslag er separat.
+- Eksporthistorikk er metadata opp til 30 poster; åtte siste blobber holdes i RAM for ny nedlasting. Ingen tilgang til Androids Downloads fra appen.
+- X6h-koden i printer/bluetooth.js bruker AE02-varsler, bufferflyt, timeout og hele 56-byte rasterrammer. Andre kjente profiler bruker konfigurert chunk.
+- Hel bakplate bygges som unioncelle i eksisterende bunnlag. Ingen endring av papirsporets Z-posisjon ved skifte av bakplate. Ved +X (etikettens topp) er det fri passasje i Z=z1..z2 over hele papirbredden; bunn og øvre broleppe lukker resten av enden. Y er etikettbredde. loopPlacement: ends (standard), sides, top, bottom; loopCount 0–4. Endefester endrer ytre X, sidefester endrer ytre Y. Øvre feste bruker bunnlagets tykkelse for å ikke blokkere innføringen. Ingen sirkulær hullvariant ennå. Validering av lang bro og styrke er fysisk, ikke bare manifold.

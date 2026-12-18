@@ -28,7 +28,7 @@ export function build3mfBlobForPlaced(placed, asBytes=false) {
     const contentTypes = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
     const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
     const model = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="no" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>${objectsXml.join('')}</resources><build>${buildItemsXml.join('')}</build></model>`;
-    return createZip([{ name: '[Content_Types].xml', data: contentTypes }, { name: '_rels/.rels', data: rels }, { name: '3D/3dmodel.model', data: model }], asBytes);
+    const zip=createZip([{ name: '[Content_Types].xml', data: contentTypes }, { name: '_rels/.rels', data: rels }, { name: '3D/3dmodel.model', data: model }], asBytes);return asBytes?zip:new Blob([zip],{type:'model/3mf'});
   }
 
 export function buildAllPlatesZip() {

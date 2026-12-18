@@ -73,8 +73,8 @@ export const EXTRA_ICONS = {
     iec_c19:['IEC C19','Strøm','M3 5h18v14H3zM6 12h4M14 12h4M10 8h4'],
     schuko:['Schuko','Strøm','M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M8 8v3M16 8v3M12 4v2M12 18v2'],
     special2:['Spesialkontakt 2-polet','Kontakter','M4 6h16v12H4zM8 10h.1M16 10h.1M12 6V2'],
-    special3:['Spesialkontakt 3-polet','Kontakter','M3 6h18v12H3zM6 10h3v4H6zM11 10h3v4h-3zM16 10h3v4h-3zM12 6V2'],
-    special4:['Spesialkontakt 4-polet','Kontakter','M4 5h16v14H4zM8 9h.1M16 9h.1M8 15h.1M16 15h.1M12 5V2'],
+    special3:['Firkantet spesialkontakt 3-polet','Kontakter','M3 6h18v12H3zM6 10h3v4H6zM11 10h3v4h-3zM16 10h3v4h-3zM12 6V2'],
+    special4:['Firkantet spesialkontakt 4-polet','Kontakter','M4 5h16v14H4zM8 9h.1M16 9h.1M8 15h.1M16 15h.1M12 5V2'],
     rj11:['RJ11','Kontakter','M7 4h10v10l-2 3v3H9v-3l-2-3zM10 7v5M14 7v5'],
     coax:['Koaksial / antenne','Kontakter','M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 12h.1'],
     bnc:['BNC','Kontakter','M6 5h12v14H6zM3 9h3M18 9h3M9 7h6v9H9zM12 19v3'],
@@ -93,6 +93,13 @@ export const EXTRA_ICONS = {
 
 export function addBuiltinIcons(){
     for(const [key,[label,category,d]] of Object.entries(EXTRA_ICONS))ICONS[key]={label,category,d};
+    // Generic shapes only; pin placement is schematic, not an electrical pinout.
+    for(const n of [2,3,4,5,6,7,8]) for(const shape of ['round','square','mini_din']) for(const sex of ['male','female']){
+      const ring=shape==='square'?'M3 3h18v18H3z':'M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0';
+      const pts=Array.from({length:n},(_,i)=>{const a=2*Math.PI*i/n-Math.PI/2+Math.PI/n;const x=12+5.4*Math.cos(a),y=12+5.4*Math.sin(a);return sex==='male'?'M'+x.toFixed(2)+' '+y.toFixed(2)+'h.1':'M'+(x-1.2).toFixed(2)+' '+y.toFixed(2)+'a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0';}).join('');
+      const name=(shape==='round'?'Rund spesialkontakt':shape==='square'?'Firkantet spesialkontakt':'Mini-DIN (symbol)')+' '+n+'-pins '+(sex==='male'?'hann':'hunn');
+      ICONS[shape+'_'+n+'_'+sex]={label:name,category:'Kontakter',d:ring+(shape==='mini_din'?'M10 20v-3h4v3':'')+pts};
+    }
     for(const n of [3,4,5,6,7,8]){
       const points=Array.from({length:n},(_,i)=>{const a=Math.PI*(0.15+1.7*i/(n-1));return 'M'+(12+5*Math.cos(a)).toFixed(2)+' '+(12-5*Math.sin(a)).toFixed(2)+'h.1';}).join('');
       ICONS['din'+n]={label:'DIN '+n+'-pins (symbol)',category:'Kontakter',d:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 20v-3h4v3'+points};
